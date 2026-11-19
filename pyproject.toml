@@ -22,7 +22,6 @@ classifiers = [
     "Natural Language :: English",
     "Operating System :: POSIX",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -32,7 +31,7 @@ classifiers = [
     "Topic :: Software Development :: Code Generators",
     "Topic :: Software Development :: Testing",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [project.optional-dependencies]
 bioblend = ["bioblend"]
@@ -88,6 +87,7 @@ docs = [
 [tool.uv]
 constraint-dependencies = [
     "docutils>=0.23.1",  # CVE-2026-144963
+    "filelock>=4.3.0",  # CVE-2026-144334
 ]
 default-groups = ["test", "lint", "mypy", "pyrefly", "docs"]
 
