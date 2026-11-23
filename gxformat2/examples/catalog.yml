@@ -1538,3 +1538,9 @@
   format: format2
   tests:
     - tests/test_interop_tests.py
+
+- file: format2/synthetic-step-input-value-from.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_schema.py
