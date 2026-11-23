@@ -20,6 +20,7 @@ structural:
     - OutputSourceNotFound
     - InputDefaultTypeInvalid
     - ReportMarkdownInvalid
+    - StepInputValueFromInvalid
 
 best-practices:
   description: "Deviations from recommended authoring practice."
