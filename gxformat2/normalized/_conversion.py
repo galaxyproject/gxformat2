@@ -100,10 +100,12 @@ from ..yaml import ordered_load_path
 from ._format2 import (
     GalaxyUserToolStub,
     ImportReference,
+    NATIVE_LOOP_RULE_SPELLINGS,
     normalized_format2,
     NormalizedFormat2,
     NormalizedWorkflowStep,
     resolve_source_reference,
+    unknown_loop_rule_key,
 )
 from ._native import (
     normalized_native,
@@ -672,7 +674,7 @@ def _build_tool_format2_step(
         post_job_actions=remaining_pjas,
         position=_convert_position(step.position) if not options.compact else None,
         when=step.when,
-        **_loop_to_format2(step.loop),
+        **_loop_to_format2(step.loop, step.label or str(step.id)),
         uuid=step.uuid,
         errors=step.errors,
     )
@@ -708,7 +710,7 @@ def _build_user_tool_format2_step(
         post_job_actions=remaining_pjas,
         position=_convert_position(step.position) if not compact else None,
         when=step.when,
-        **_loop_to_format2(step.loop),
+        **_loop_to_format2(step.loop, step.label or str(step.id)),
         uuid=step.uuid,
         errors=step.errors,
     )
@@ -745,7 +747,7 @@ def _build_subworkflow_format2_step(
         post_job_actions=remaining_pjas,
         position=_convert_position(step.position) if not options.compact else None,
         when=step.when,
-        **_loop_to_format2(step.loop),
+        **_loop_to_format2(step.loop, step.label or str(step.id)),
         uuid=step.uuid,
     )
 
@@ -758,15 +760,27 @@ def _convert_enum(target: type[_EnumT], value: Enum | None) -> _EnumT | None:
     return None if value is None else target(value.value)
 
 
-def _loop_to_format2(loop: NativeLoop | None) -> dict[str, Any]:
+def _loop_to_format2(loop: NativeLoop | None, step_name: str) -> dict[str, Any]:
     """Build the Format2 ``loop`` and ``outputMethod`` step fields of a native ``loop``.
 
     ``outputMethod`` is left out for ``last_iteration``, the default, which Galaxy
     stores explicitly; converting back then gives a loop without ``output_method``,
-    which Galaxy reads as ``last_iteration``.
+    which Galaxy reads as ``last_iteration``. An unknown key in a loop rule, kept by
+    the lax native model, raises rather than vanish from the rule.
     """
     if loop is None:
         return {}
+    for input_id, rule in loop.inputs.items():
+        for key in rule.model_extra or {}:
+            raise ValueError(
+                unknown_loop_rule_key(
+                    f"Step {step_name}: loop input '{input_id}'",
+                    key,
+                    NativeLoopInput.model_fields,
+                    {format2: native for native, format2 in NATIVE_LOOP_RULE_SPELLINGS.items()},
+                    "the native format",
+                )
+            )
     rules = [
         LoopInput(
             id=input_id,
@@ -801,7 +815,7 @@ def _build_pause_format2_step(
         type_=WorkflowStepType.pause,
         in_=in_list,
         position=_convert_position(step.position) if not compact else None,
-        **_loop_to_format2(step.loop),
+        **_loop_to_format2(step.loop, step.label or str(step.id)),
     )
 
 
@@ -833,7 +847,7 @@ def _build_pick_value_format2_step(
         out=out_list,
         post_job_actions=remaining_pjas,
         position=_convert_position(step.position) if not compact else None,
-        **_loop_to_format2(step.loop),
+        **_loop_to_format2(step.loop, step.label or str(step.id)),
     )
 
 

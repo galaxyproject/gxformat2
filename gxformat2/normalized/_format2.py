@@ -395,7 +395,7 @@ def normalized_format2(
         elif "$graph" in workflow and "class" not in workflow:
             workflow = _resolve_graph(workflow)
         assert isinstance(workflow, dict)
-        _check_loop_enum_values(workflow)
+        _check_raw_loops(workflow)
         if strict_structure:
             StrictGalaxyWorkflow.model_validate(workflow)
         # Migrate legacy 'name' to 'label'
@@ -573,13 +573,23 @@ def _pre_normalize_input_types(workflow: dict[str, Any]) -> dict[str, Any]:
 
 
 _LOOP_RULE_ENUMS: dict[str, type[Enum]] = {"linkMerge": LinkMergeMethod, "pickValue": PickValueMethod}
+LOOP_RULE_FIELDS: tuple[str, ...] = tuple(LoopInput.model_fields)
+# Native (Galaxy) spellings of the loop rule fields, which a Format2 rule may be written with by mistake.
+NATIVE_LOOP_RULE_SPELLINGS: dict[str, str] = {
+    "output_source": "outputSource",
+    "link_merge": "linkMerge",
+    "pick_value": "pickValue",
+    "value_from": "valueFrom",
+}
 
 
-def _check_loop_enum_values(workflow: dict[str, Any], step_prefix: str = "") -> None:
-    """Name the step, loop input and field of a loop enum value outside its symbols.
+def _check_raw_loops(workflow: dict[str, Any], step_prefix: str = "") -> None:
+    """Name the step, loop input and field of a bad loop enum value or an unknown loop rule key.
 
-    Validating ``steps`` against its list-or-map union reports such a value under an
-    error for each union branch, none of which names the field plainly.
+    Validating ``steps`` against its list-or-map union reports a bad enum value under an
+    error for each union branch, none of which names the field plainly. An unknown rule
+    key would pass the lax model and then vanish in conversion, so the loop would run
+    without that part of its rule.
     """
     for key, step in _raw_items(workflow.get("steps"), "label"):
         if not isinstance(step, dict):
@@ -588,11 +598,19 @@ def _check_loop_enum_values(workflow: dict[str, Any], step_prefix: str = "") -> 
         _check_enum_value(step.get("outputMethod"), LoopOutputMethod, f"Step {step_name}: outputMethod")
         for input_id, rule in _raw_items(step.get("loop"), "id"):
             if isinstance(rule, dict):
+                where = f"Step {step_name}: loop input '{input_id}'"
+                for field in rule:
+                    if field not in LOOP_RULE_FIELDS:
+                        raise ValueError(
+                            unknown_loop_rule_key(
+                                where, field, LOOP_RULE_FIELDS, NATIVE_LOOP_RULE_SPELLINGS, "Format 2"
+                            )
+                        )
                 for field, enum in _LOOP_RULE_ENUMS.items():
-                    _check_enum_value(rule.get(field), enum, f"Step {step_name}: loop input '{input_id}': {field}")
+                    _check_enum_value(rule.get(field), enum, f"{where}: {field}")
         run = step.get("run")
         if isinstance(run, dict):
-            _check_loop_enum_values(run, f"{step_name}/")
+            _check_raw_loops(run, f"{step_name}/")
 
 
 def _raw_items(container: Any, key_field: str) -> list[tuple[Any, Any]]:
@@ -605,6 +623,14 @@ def _raw_items(container: Any, key_field: str) -> list[tuple[Any, Any]]:
             for index, item in enumerate(container)
         ]
     return []
+
+
+def unknown_loop_rule_key(
+    where: str, key: Any, known: Iterable[str], spellings: dict[str, str], format_name: str
+) -> str:
+    """Describe an unknown loop rule key; ``spellings`` maps the other format's field names to this one's."""
+    hint = f" ({format_name} spells it '{spellings[key]}')" if key in spellings else ""
+    return f"{where}: unknown key {key!r}{hint}; a loop rule takes {', '.join(known)}"
 
 
 def _check_enum_value(value: Any, enum: type[Enum], where: str) -> None:

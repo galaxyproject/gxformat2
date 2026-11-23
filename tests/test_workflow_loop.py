@@ -228,3 +228,74 @@ def test_lint_reports_bad_loop_enum_value_by_name(tmp_path):
     lint_format2_path(lint_context, str(path))
 
     assert lint_context.error_messages == [f"Failed to parse workflow: {PICK_VALUE_SOMETIMES}"]
+
+
+FORMAT2_RULE_FIELDS = "id, outputSource, linkMerge, pickValue, default, valueFrom"
+NATIVE_RULE_FIELDS = "output_source, link_merge, pick_value, default, value_from"
+NATIVE_PICK_VALUE_KEY = (
+    "Step multi_source: loop input 'i1': unknown key 'pick_value' (Format 2 spells it 'pickValue'); "
+    f"a loop rule takes {FORMAT2_RULE_FIELDS}"
+)
+
+
+@pytest.mark.parametrize(
+    "edit,message",
+    [
+        (lambda steps: steps["multi_source"]["loop"]["i1"].update(pick_value="first_non_null"), NATIVE_PICK_VALUE_KEY),
+        (
+            lambda steps: steps["value_from_default"]["loop"]["i1"].update(valuFrom="$(self + 2)"),
+            f"Step value_from_default: loop input 'i1': unknown key 'valuFrom'; a loop rule takes {FORMAT2_RULE_FIELDS}",
+        ),
+        (
+            lambda steps: steps["nested"]["run"]["steps"]["inner"].update(loop=[{"id": "i1", "output_source": "o1"}]),
+            (
+                "Step nested/inner: loop input 'i1': unknown key 'output_source' (Format 2 spells it 'outputSource'); "
+                f"a loop rule takes {FORMAT2_RULE_FIELDS}"
+            ),
+        ),
+    ],
+    ids=["native_spelling", "typo", "nested_list_form"],
+)
+def test_unknown_loop_rule_key_names_step_input_and_key(edit, message):
+    with pytest.raises(ValueError) as exc_info:
+        python_to_workflow(_with_loop_cases(edit))
+
+    assert str(exc_info.value) == message
+
+
+@pytest.mark.parametrize(
+    "key,message",
+    [
+        (
+            "pickValue",
+            (
+                "Step multi_source: loop input 'i1': unknown key 'pickValue' (the native format spells it 'pick_value'); "
+                f"a loop rule takes {NATIVE_RULE_FIELDS}"
+            ),
+        ),
+        (
+            "valu_from",
+            f"Step multi_source: loop input 'i1': unknown key 'valu_from'; a loop rule takes {NATIVE_RULE_FIELDS}",
+        ),
+    ],
+    ids=["format2_spelling", "typo"],
+)
+def test_unknown_native_loop_rule_key_is_refused_on_export(key, message):
+    native = load("converted-loop-cases.ga")
+    native["steps"]["4"]["loop"]["inputs"]["i1"][key] = "first_non_null"
+
+    with pytest.raises(ValueError) as exc_info:
+        from_galaxy_native(native)
+
+    assert str(exc_info.value) == message
+
+
+def test_lint_reports_unknown_loop_rule_key_by_name(tmp_path):
+    workflow = _with_loop_cases(lambda steps: steps["multi_source"]["loop"]["i1"].update(pick_value="first_non_null"))
+    path = tmp_path / "native-spelling.gxwf.yml"
+    path.write_text(ordered_dump(workflow))
+    lint_context = LintContext()
+
+    lint_format2_path(lint_context, str(path))
+
+    assert lint_context.error_messages == [f"Failed to parse workflow: {NATIVE_PICK_VALUE_KEY}"]
