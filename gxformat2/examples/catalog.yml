@@ -1526,3 +1526,15 @@
   tests:
     - tests/test_interop_tests.py
     - tests/test_schema_rules_catalog.py
+
+- file: native/synthetic-lint-is-based-on-urls.ga
+  origin: synthetic
+  format: native
+  tests:
+    - tests/test_interop_tests.py
+
+- file: format2/synthetic-lint-is-based-on-urls.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py

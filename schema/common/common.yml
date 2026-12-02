@@ -447,13 +447,17 @@ $graph:
       jsonldPredicate:
         _id: "gxformat2common:Creator/image"
       doc: |
-        HTTP(S) URL of an image or logo for the upstream work.
+        URL of an image or logo for the upstream work. Must be an absolute
+        ``http://`` or ``https://`` URL; Galaxy refuses to import the
+        workflow otherwise.
     - name: url
       type: string?
       jsonldPredicate:
         _id: "gxformat2common:Creator/url"
       doc: |
-        HTTP(S) URL of the upstream work, such as its source repository.
+        URL of the upstream work, such as its source repository. Must be an
+        absolute ``http://`` or ``https://`` URL; Galaxy refuses to import
+        the workflow otherwise.
     - name: version
       type: string?
       jsonldPredicate:
@@ -474,3 +478,5 @@ $graph:
         Creator(s) of the upstream work. An array of schema.org
         CreatorPerson or CreatorOrganization objects, distinguished by the
         ``class`` field (``Person`` or ``Organization``).
+        Their ``url`` and ``image`` must also be absolute ``http://`` or
+        ``https://`` URLs for Galaxy to import the workflow.

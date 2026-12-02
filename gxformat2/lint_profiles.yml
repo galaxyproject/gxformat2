@@ -12,6 +12,7 @@ structural:
     - NativeStepKeyNotInteger
     - StepLabelNotUnique
     - FrameReferenceNotFound
+    - BasedOnWorkUrlNotHttp
     - StepExportError
     - StepUsesTestToolshed
     - WorkflowHasNoOutputs
