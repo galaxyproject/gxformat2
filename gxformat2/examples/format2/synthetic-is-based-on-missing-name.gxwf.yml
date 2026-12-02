@@ -1,0 +1,10 @@
+class: GalaxyWorkflow
+label: nf-core demo port
+is_based_on:
+  - class: SoftwareSourceCode
+    url: https://github.com/nf-core/demo
+inputs:
+  reads:
+    type: data
+outputs: {}
+steps: {}

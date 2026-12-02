@@ -420,10 +420,11 @@ $graph:
         e.g. ``SoftwareSourceCode`` or ``ComputationalWorkflow``. Galaxy
         treats a missing value as ``SoftwareSourceCode``.
     - name: name
-      type: string?
+      type: string
       jsonldPredicate: "@id"
       doc: |
-        Name of the upstream work (e.g. ``nf-core/demo``).
+        Name of the upstream work (e.g. ``nf-core/demo``). Required: Galaxy
+        refuses to import a workflow whose ``is_based_on`` entry has no name.
     - name: alternateName
       type: string?
       jsonldPredicate:

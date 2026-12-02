@@ -243,7 +243,7 @@ wrote the Galaxy workflow."""
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
-    name: None | str = Field(default=None, description="Name of the upstream work (e.g. ``nf-core/demo``).")
+    name: str = Field(description="Name of the upstream work (e.g. ``nf-core/demo``). Required: Galaxy refuses to import a workflow whose ``is_based_on`` entry has no name.")
     class_: None | str = Field(default=None, alias="class", description="The `schema.org <https://schema.org/>`_ class of the upstream work, e.g. ``SoftwareSourceCode`` or ``ComputationalWorkflow``. Galaxy treats a missing value as ``SoftwareSourceCode``.")
     alternateName: None | str = Field(default=None, description="An alternate name or alias of the upstream work.")
     description: None | str = Field(default=None, description="A short description of the upstream work.")
