@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from enum import Enum
 from typing import Any
 
 from gxformat2.schema._input_parameter import input_types_declaring
@@ -31,6 +32,40 @@ _PARAMETER_FIELD_TYPE_VALUES = {
     for field in ("restrictions", "suggestions", "restrictOnConnections", "validators")
 }
 _COLLECTION_TYPE_VALUES = {"collection", "data_collection", "data_collection_input"}
+_NUMERIC_BOUND_TYPE_VALUES = input_types_declaring("min") & input_types_declaring("max")
+_INTEGER_TYPE_VALUES = frozenset({"int", "integer"})
+
+
+def _type_token(value: Any) -> str:
+    return str(value.value) if isinstance(value, Enum) else str(value)
+
+
+def _validate_numeric_bounds(data: Mapping[str, Any], type_value: Any, type_values: list[str]) -> None:
+    min_value = data.get("min")
+    max_value = data.get("max")
+    if min_value is None and max_value is None:
+        return
+
+    non_null_types = [t for t in type_values if t != "null"]
+    if not non_null_types or not all(t in _NUMERIC_BOUND_TYPE_VALUES for t in non_null_types):
+        allowed = "/".join(sorted(_NUMERIC_BOUND_TYPE_VALUES))
+        present = "/".join(field for field, val in (("min", min_value), ("max", max_value)) if val is not None)
+        raise ValueError(f"{present} is only valid on {allowed} inputs, got type={type_value!r}")
+
+    integer_only = all(t in _INTEGER_TYPE_VALUES for t in non_null_types)
+    for field, val in (("min", min_value), ("max", max_value)):
+        if val is None:
+            continue
+        if isinstance(val, bool):
+            raise ValueError(f"{field} bound must be numeric, got {val!r}")  # noqa: TRY004
+        if integer_only:
+            if not isinstance(val, int):
+                raise ValueError(f"{field} bound for integer input must be an int, got {val!r}")
+        elif not isinstance(val, (int, float)):
+            raise ValueError(f"{field} bound must be numeric, got {val!r}")
+
+    if min_value is not None and max_value is not None and min_value > max_value:
+        raise ValueError(f"min ({min_value!r}) must be less than or equal to max ({max_value!r})")
 
 
 def _as_dict(model_or_dict: Any) -> Mapping[str, Any]:
@@ -95,17 +130,20 @@ def validate_input_parameter(input_param: Any) -> None:
     - restrictions/suggestions/restrictOnConnections only on text/string inputs
       (or catch-all WorkflowInputParameter in text mode); validators also on
       directory_uri inputs.
+    - min/max bounds only on numeric (int/integer/float) inputs, with integer
+      bounds for integer-only inputs, numeric non-boolean bounds for float
+      inputs, and min <= max when both are set.
     - Each SampleSheetColumnDefinition is internally consistent.
     """
     data = _as_dict(input_param)
     type_value = data.get("type")
-    type_values: Iterable[str]
+    type_values: list[str]
     if isinstance(type_value, list):
-        type_values = [str(t) for t in type_value]
+        type_values = [_type_token(t) for t in type_value]
     elif type_value is None:
         type_values = []
     else:
-        type_values = [str(type_value)]
+        type_values = [_type_token(type_value)]
     is_collection_only = bool(type_values) and all(t in _COLLECTION_TYPE_VALUES for t in type_values)
     if isinstance(type_value, list) and _SCALAR_ONLY_TYPE_VALUES.intersection(type_values):
         raise ValueError(f"multiple values are not supported for type={type_value!r}")
@@ -142,6 +180,8 @@ def validate_input_parameter(input_param: Any) -> None:
         if type_values and not all(t in allowed_types for t in type_values):
             allowed = "/".join(sorted(allowed_types))
             raise ValueError(f"{field} is only valid on {allowed} inputs, got type={type_value!r}")
+
+    _validate_numeric_bounds(data, type_value, type_values)
 
 
 def _state_is_specified(value: Any) -> bool:
