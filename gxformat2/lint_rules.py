@@ -32,6 +32,14 @@ class FrameReferenceNotFound(Linter):
     profile = "structural"
 
 
+class BasedOnWorkUrlNotHttp(Linter):
+    """``url`` and ``image`` of ``is_based_on`` entries and their creators must be absolute ``http(s)://`` URLs; Galaxy refuses others at import."""
+
+    severity = "error"
+    applies_to = ("format2", "native")
+    profile = "structural"
+
+
 class FrameIsEmpty(Linter):
     """Frames should contain at least one step or comment; Galaxy draws an empty one as a bare box."""
 

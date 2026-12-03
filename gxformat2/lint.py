@@ -6,17 +6,18 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any, NamedTuple
 from urllib.parse import urlparse
 
-from pydantic import ValidationError
+from pydantic import AnyHttpUrl, TypeAdapter, ValidationError
 
 from gxformat2._identifiers import (
     IdentifierScheme,
     parse_identifier,
 )
 from gxformat2.lint_rules import (
+    BasedOnWorkUrlNotHttp,
     CreatorIdentifierInvalid,
     CreatorIdentifierNotCanonical,
     CreatorIdentifierNotURI,
@@ -48,9 +49,10 @@ from gxformat2.normalized._native import (
     NormalizedNativeStep,
     NormalizedNativeWorkflow,
 )
-from gxformat2.schema.gxformat2 import CreatorOrganization, CreatorPerson, FrameComment, GalaxyType
+from gxformat2.schema.gxformat2 import BasedOnWork, CreatorOrganization, CreatorPerson, FrameComment, GalaxyType
 from gxformat2.schema.gxformat2 import GalaxyWorkflow as Format2LaxModel
 from gxformat2.schema.gxformat2_strict import GalaxyWorkflow as Format2StrictModel
+from gxformat2.schema.native import BasedOnWork as NativeBasedOnWork
 from gxformat2.schema.native import NativeGalaxyWorkflow as NativeLaxModel
 from gxformat2.schema.native_strict import NativeGalaxyWorkflow as NativeStrictModel
 from gxformat2.yaml import ordered_load, ordered_load_path
@@ -73,6 +75,9 @@ ID_FORMATS: dict[IdentifierScheme, str] = {
     "ORCID": "four groups of four digits separated by hyphens, the last character a digit or X",
     "ROR": "a 0, six Crockford base32 characters and two check digits",
 }
+# Galaxy types these fields as ``AnyHttpUrl``; validating with the same type keeps the two in step.
+HTTP_URL_ADAPTER: TypeAdapter[AnyHttpUrl] = TypeAdapter(AnyHttpUrl)
+HTTP_URL_FIELDS = ("url", "image")
 
 
 class _ReplacementScope(NamedTuple):
@@ -145,6 +150,7 @@ def lint_ga(lint_context, nnw, raw_dict: dict | None = None, path=None):
         _lint_tool_if_present(lint_context, step.tool_id)
 
     _lint_native_input_defaults(lint_context, nnw)
+    _lint_based_on_urls(lint_context, nnw.is_based_on)
     _validate_report(lint_context, nnw.report)
 
     if not found_outputs:
@@ -209,6 +215,7 @@ def lint_format2(lint_context, nf2, raw_dict: dict | None = None, path=None):
     _validate_output_sources(lint_context, nf2)
     _validate_frame_references(lint_context, nf2)
     _validate_input_types(lint_context, nf2)
+    _lint_based_on_urls(lint_context, nf2.is_based_on)
     _validate_report(lint_context, nf2.report)
     _lint_training(lint_context, nf2.tags, nf2.doc)
 
@@ -361,6 +368,42 @@ def _invalid_default(lint_context: LintContext, label, input_type: str, expected
     lint_context.error(
         f"Input default is of invalid type. Input {label} is {input_type}; its default must be {expected}."
     )
+
+
+def _lint_based_on_urls(lint_context: LintContext, works: Sequence[BasedOnWork | NativeBasedOnWork] | None):
+    """Error on ``url`` / ``image`` values of upstream works and their creators that Galaxy rejects at import."""
+    based_on_context = _child_context(lint_context, "is_based_on")
+    for work_index, work in enumerate(works or []):
+        work_context = _child_context(based_on_context, str(work_index))
+        _lint_http_urls(work_context, work, f'Upstream work "{work.name}"')
+        creator_context = _child_context(work_context, "creator")
+        for creator_index, creator in enumerate(work.creator or []):
+            _lint_http_urls(
+                _child_context(creator_context, str(creator_index)),
+                creator,
+                f'Creator "{creator.name or creator_index}" of upstream work "{work.name}"',
+            )
+
+
+def _lint_http_urls(lint_context: LintContext, thing, description: str):
+    """Check the fields Galaxy's ``Thing`` model, the base of its works and creators, types as ``AnyHttpUrl``."""
+    for field in HTTP_URL_FIELDS:
+        value = getattr(thing, field)
+        if value is None or _is_http_url(value):
+            continue
+        _child_context(lint_context, field).error(
+            f'{description} has {field} "{value}", which is not an absolute http:// or https:// URL; '
+            "Galaxy refuses to import the workflow.",
+            linter=BasedOnWorkUrlNotHttp,
+        )
+
+
+def _is_http_url(value: str) -> bool:
+    try:
+        HTTP_URL_ADAPTER.validate_python(value)
+    except ValidationError:
+        return False
+    return True
 
 
 def _validate_report(lint_context, report):

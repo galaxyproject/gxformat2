@@ -558,3 +558,14 @@ test_is_based_on_extra_field_rejected_format2_strict:
   fixture: synthetic-is-based-on-extra-field.gxwf.yml
   operation: validate_format2_strict
   expect_error: true
+
+# Galaxy requires a name on every is_based_on entry and refuses the import without one.
+test_is_based_on_missing_name_rejected_format2:
+  fixture: synthetic-is-based-on-missing-name.gxwf.yml
+  operation: validate_format2
+  expect_error: true
+
+test_is_based_on_missing_name_rejected_format2_strict:
+  fixture: synthetic-is-based-on-missing-name.gxwf.yml
+  operation: validate_format2_strict
+  expect_error: true

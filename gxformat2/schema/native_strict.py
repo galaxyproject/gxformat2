@@ -243,16 +243,16 @@ wrote the Galaxy workflow."""
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    name: None | str = Field(default=None, description="Name of the upstream work (e.g. ``nf-core/demo``).")
+    name: str = Field(description="Name of the upstream work (e.g. ``nf-core/demo``). Required: Galaxy refuses to import a workflow whose ``is_based_on`` entry has no name.")
     class_: None | str = Field(default=None, alias="class", description="The `schema.org <https://schema.org/>`_ class of the upstream work, e.g. ``SoftwareSourceCode`` or ``ComputationalWorkflow``. Galaxy treats a missing value as ``SoftwareSourceCode``.")
     alternateName: None | str = Field(default=None, description="An alternate name or alias of the upstream work.")
     description: None | str = Field(default=None, description="A short description of the upstream work.")
     identifier: None | str = Field(default=None, description="Persistent identifier of the upstream work, typically a DOI URL (e.g. ``https://doi.org/10.5281/zenodo.12192442``).")
-    image: None | str = Field(default=None, description="HTTP(S) URL of an image or logo for the upstream work.")
-    url: None | str = Field(default=None, description="HTTP(S) URL of the upstream work, such as its source repository.")
+    image: None | str = Field(default=None, description="URL of an image or logo for the upstream work. Must be an absolute ``http://`` or ``https://`` URL; Galaxy refuses to import the workflow otherwise.")
+    url: None | str = Field(default=None, description="URL of the upstream work, such as its source repository. Must be an absolute ``http://`` or ``https://`` URL; Galaxy refuses to import the workflow otherwise.")
     version: None | str = Field(default=None, description="Version of the upstream work the workflow was derived from (e.g. ``1.2.0``).")
     license: None | str = Field(default=None, description="SPDX license identifier of the upstream work (e.g. ``MIT``).")
-    creator: list[CreatorPerson | CreatorOrganization] | None = Field(default=None, description="Creator(s) of the upstream work. An array of schema.org CreatorPerson or CreatorOrganization objects, distinguished by the ``class`` field (``Person`` or ``Organization``).")
+    creator: list[CreatorPerson | CreatorOrganization] | None = Field(default=None, description="Creator(s) of the upstream work. An array of schema.org CreatorPerson or CreatorOrganization objects, distinguished by the ``class`` field (``Person`` or ``Organization``). Their ``url`` and ``imag...")
 
 class NativeStepInput(BaseModel):
     """Describes an input parameter on a step. This is metadata about the input,
