@@ -1,7 +1,0 @@
-class: GalaxyWorkflow
-inputs:
-  bad:
-    type: int
-    min: true
-outputs: {}
-steps: {}

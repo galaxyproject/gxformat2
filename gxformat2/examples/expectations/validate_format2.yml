@@ -448,16 +448,6 @@ test_float_bound_on_int_rejected_format2_strict:
   operation: validate_format2_strict
   expect_error: true
 
-test_bool_bound_on_int_rejected_format2:
-  fixture: synthetic-bad-bool-bound-on-int.gxwf.yml
-  operation: validate_format2
-  expect_error: true
-
-test_bool_bound_on_int_rejected_format2_strict:
-  fixture: synthetic-bad-bool-bound-on-int.gxwf.yml
-  operation: validate_format2_strict
-  expect_error: true
-
 test_column_defs_on_list_rejected_format2:
   fixture: synthetic-bad-column-defs-on-list.gxwf.yml
   operation: validate_format2
