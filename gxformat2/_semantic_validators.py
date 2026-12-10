@@ -31,6 +31,30 @@ _PARAMETER_FIELD_TYPE_VALUES = {
     for field in ("restrictions", "suggestions", "restrictOnConnections", "validators")
 }
 _COLLECTION_TYPE_VALUES = {"collection", "data_collection", "data_collection_input"}
+_NUMERIC_BOUND_TYPE_VALUES = input_types_declaring("min") & input_types_declaring("max")
+_INTEGER_TYPE_VALUES = frozenset({"int", "integer"})
+
+
+def _validate_numeric_bounds(data: Mapping[str, Any], type_value: Any, type_values: Iterable[str]) -> None:
+    min_value = data.get("min")
+    max_value = data.get("max")
+    if min_value is None and max_value is None:
+        return
+
+    non_null_types = [t for t in type_values if t != "null"]
+    if not non_null_types or not all(t in _NUMERIC_BOUND_TYPE_VALUES for t in non_null_types):
+        allowed = "/".join(sorted(_NUMERIC_BOUND_TYPE_VALUES))
+        present = "/".join(field for field, val in (("min", min_value), ("max", max_value)) if val is not None)
+        raise ValueError(f"{present} is only valid on {allowed} inputs, got type={type_value!r}")
+
+    integer_only = all(t in _INTEGER_TYPE_VALUES for t in non_null_types)
+    if integer_only:
+        for field, val in (("min", min_value), ("max", max_value)):
+            if val is not None and (isinstance(val, bool) or not isinstance(val, int)):
+                raise ValueError(f"{field} bound for integer input must be an int, got {val!r}")
+
+    if min_value is not None and max_value is not None and min_value > max_value:
+        raise ValueError(f"min ({min_value!r}) must be less than or equal to max ({max_value!r})")
 
 
 def _as_dict(model_or_dict: Any) -> Mapping[str, Any]:
@@ -95,6 +119,7 @@ def validate_input_parameter(input_param: Any) -> None:
     - restrictions/suggestions/restrictOnConnections only on text/string inputs
       (or catch-all WorkflowInputParameter in text mode); validators also on
       directory_uri inputs.
+    - min/max only on numeric inputs, integer bounds for int, min <= max.
     - Each SampleSheetColumnDefinition is internally consistent.
     """
     data = _as_dict(input_param)
@@ -142,6 +167,8 @@ def validate_input_parameter(input_param: Any) -> None:
         if type_values and not all(t in allowed_types for t in type_values):
             allowed = "/".join(sorted(allowed_types))
             raise ValueError(f"{field} is only valid on {allowed} inputs, got type={type_value!r}")
+
+    _validate_numeric_bounds(data, type_value, type_values)
 
 
 def _state_is_specified(value: Any) -> bool:

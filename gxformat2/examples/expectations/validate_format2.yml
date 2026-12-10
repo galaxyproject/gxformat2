@@ -400,6 +400,54 @@ test_validators_on_int_rejected_format2_strict:
   operation: validate_format2_strict
   expect_error: true
 
+test_numeric_input_bounds_valid_format2:
+  fixture: synthetic-numeric-input-bounds.gxwf.yml
+  operation: validate_format2
+
+test_numeric_input_bounds_valid_format2_strict:
+  fixture: synthetic-numeric-input-bounds.gxwf.yml
+  operation: validate_format2_strict
+
+test_bounds_on_string_rejected_format2:
+  fixture: synthetic-bad-bounds-on-string.gxwf.yml
+  operation: validate_format2
+  expect_error: true
+
+test_bounds_on_string_rejected_format2_strict:
+  fixture: synthetic-bad-bounds-on-string.gxwf.yml
+  operation: validate_format2_strict
+  expect_error: true
+
+test_bounds_on_data_rejected_format2:
+  fixture: synthetic-bad-bounds-on-data.gxwf.yml
+  operation: validate_format2
+  expect_error: true
+
+test_bounds_on_data_rejected_format2_strict:
+  fixture: synthetic-bad-bounds-on-data.gxwf.yml
+  operation: validate_format2_strict
+  expect_error: true
+
+test_bounds_inverted_rejected_format2:
+  fixture: synthetic-bad-bounds-inverted.gxwf.yml
+  operation: validate_format2
+  expect_error: true
+
+test_bounds_inverted_rejected_format2_strict:
+  fixture: synthetic-bad-bounds-inverted.gxwf.yml
+  operation: validate_format2_strict
+  expect_error: true
+
+test_float_bound_on_int_rejected_format2:
+  fixture: synthetic-bad-float-bound-on-int.gxwf.yml
+  operation: validate_format2
+  expect_error: true
+
+test_float_bound_on_int_rejected_format2_strict:
+  fixture: synthetic-bad-float-bound-on-int.gxwf.yml
+  operation: validate_format2_strict
+  expect_error: true
+
 test_column_defs_on_list_rejected_format2:
   fixture: synthetic-bad-column-defs-on-list.gxwf.yml
   operation: validate_format2
