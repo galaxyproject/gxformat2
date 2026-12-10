@@ -1,0 +1,82 @@
+{
+    "a_galaxy_workflow": "true",
+    "format-version": "0.1",
+    "name": "nf-core demo port",
+    "annotation": "Upstream works whose url or image Galaxy refuses at import, and one it accepts.",
+    "creator": [
+        {
+            "class": "Person",
+            "name": "Galaxy Porter",
+            "url": "orcid.org/0000-0002-1825-0097"
+        }
+    ],
+    "is_based_on": [
+        {
+            "name": "Scheme-less url",
+            "url": "github.com/nf-core/demo"
+        },
+        {
+            "name": "Scheme-less image",
+            "url": "https://nf-co.re/demo",
+            "image": "nf-co.re/logo.png"
+        },
+        {
+            "name": "Creator URLs",
+            "url": "https://example.org/workflows/upstream",
+            "creator": [
+                {
+                    "class": "Person",
+                    "name": "Scheme-less Person",
+                    "url": "orcid.org/0000-0002-1825-0097"
+                },
+                {
+                    "class": "Organization",
+                    "name": "Script Organization",
+                    "image": "javascript:alert(1)"
+                }
+            ]
+        },
+        {
+            "name": "Clean entry",
+            "url": "https://github.com/nf-core/demo",
+            "image": "http://nf-co.re/logo.png",
+            "creator": [
+                {
+                    "class": "Person",
+                    "name": "Clean Person",
+                    "url": "https://orcid.org/0000-0002-1825-0097",
+                    "image": "https://example.org/avatar.png"
+                }
+            ]
+        }
+    ],
+    "steps": {
+        "0": {
+            "id": 0,
+            "type": "data_input",
+            "label": "reads",
+            "tool_state": "{}",
+            "input_connections": {},
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": []
+        },
+        "1": {
+            "id": 1,
+            "type": "tool",
+            "label": "cat",
+            "tool_id": "cat1",
+            "tool_version": "1.0",
+            "tool_state": "{\"input1\": {\"__class__\": \"ConnectedValue\"}}",
+            "input_connections": {
+                "input1": {
+                    "id": 0,
+                    "output_name": "output"
+                }
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": []
+        }
+    }
+}

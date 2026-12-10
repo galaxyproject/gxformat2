@@ -68,6 +68,15 @@ ReportMarkdownNotString:
     positive: [synthetic-basic.gxwf.yml, real-unicycler-assembly.ga]
     negative: [synthetic-lint-report-bad-type.gxwf.yml, synthetic-lint-report-bad-type.ga]
 
+BasedOnWorkMissingName:
+  severity: error
+  applies_to: [format2, native]
+  scope: both
+  description: "`is_based_on` entry missing required `name` field; Galaxy refuses to import such a workflow."
+  tests:
+    positive: [synthetic-is-based-on.gxwf.yml, synthetic-is-based-on.ga]
+    negative: [synthetic-is-based-on-missing-name.gxwf.yml, synthetic-is-based-on-missing-name.ga]
+
 SchemaStrictExtraField:
   severity: warning
   applies_to: [format2, native]

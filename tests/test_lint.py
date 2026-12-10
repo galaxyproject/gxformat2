@@ -341,6 +341,70 @@ def test_lint_warnings_fail_at_any_level(tmp_path, capsys, level):
     assert (".. WARNING: Workflow does not specify a license." in capsys.readouterr().out) is (level == "warn")
 
 
+def _is_based_on_url_errors(lint, workflow_dict):
+    ctx = LintContext()
+    lint(ctx, workflow_dict)
+    return [message for message in ctx.error_messages if message.linter == "BasedOnWorkUrlNotHttp"]
+
+
+def _format2_based_on(url):
+    return {
+        "class": "GalaxyWorkflow",
+        "inputs": {},
+        "outputs": {},
+        "steps": {},
+        "is_based_on": [{"name": "upstream", "url": url}],
+    }
+
+
+# Galaxy validates these urls as pydantic AnyHttpUrl at import; the cases pin its verdicts.
+@pytest.mark.parametrize(
+    "url",
+    ["https://github.com/nf-core/demo", "http://localhost:8080/demo", "HTTPS://github.com/nf-core/demo"],
+)
+def test_lint_is_based_on_accepts_http_url(url):
+    assert not _is_based_on_url_errors(lint_format2, _format2_based_on(url))
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["", "www.example.org", "//example.org/demo", "/demo", "http://", "ftp://example.org/demo", "mailto:a@example.org"],
+)
+def test_lint_is_based_on_rejects_non_http_url(url):
+    (error,) = _is_based_on_url_errors(lint_format2, _format2_based_on(url))
+    assert f'has url "{url}"' in error
+    assert error.json_pointer == "/is_based_on/0/url"
+
+
+def test_lint_is_based_on_url_in_native_subworkflow():
+    subworkflow = {
+        "a_galaxy_workflow": "true",
+        "format-version": "0.1",
+        "is_based_on": [{"name": "upstream", "url": "github.com/nf-core/demo"}],
+        "steps": {"0": {"id": 0, "type": "data_input", "label": "reads"}},
+    }
+    workflow = {
+        "a_galaxy_workflow": "true",
+        "format-version": "0.1",
+        "steps": {"0": {"id": 0, "type": "subworkflow", "label": "nested", "subworkflow": subworkflow}},
+    }
+    (error,) = _is_based_on_url_errors(lint_ga, workflow)
+    assert error.json_pointer == "/steps/0/subworkflow/is_based_on/0/url"
+
+
+def test_lint_is_based_on_url_in_format2_subworkflow():
+    subworkflow = _format2_based_on("github.com/nf-core/demo")
+    subworkflow["steps"] = {"cat": {"tool_id": "cat1"}}
+    workflow = {
+        "class": "GalaxyWorkflow",
+        "inputs": {},
+        "outputs": {},
+        "steps": {"nested": {"run": subworkflow}},
+    }
+    (error,) = _is_based_on_url_errors(lint_format2, workflow)
+    assert 'has url "github.com/nf-core/demo"' in error
+
+
 def test_lint_examples():
     for file_name in os.listdir(TEST_LINT_EXAMPLES):
         file_path = os.path.join(TEST_LINT_EXAMPLES, file_name)

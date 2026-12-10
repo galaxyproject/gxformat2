@@ -339,3 +339,44 @@ test_lint_frame_empty_not_an_error:
   assertions:
     - path: [error_count]
       value: 0
+
+# Galaxy types url and image of is_based_on entries and of their creators as
+# AnyHttpUrl and refuses the import otherwise; the last entry of the fixture is clean.
+# Galaxy does not validate the workflow-level creator, so its scheme-less url is not reported.
+test_lint_is_based_on_urls:
+  fixture: synthetic-lint-is-based-on-urls.gxwf.yml
+  operation: lint_format2
+  assertions:
+    - path: [error_count]
+      value: 4
+    - path: [errors, 0]
+      value: 'Upstream work "Scheme-less url" has url "github.com/nf-core/demo", which is not an absolute http:// or https:// URL; Galaxy refuses to import the workflow.'
+    - path: [errors, 0, linter]
+      value: BasedOnWorkUrlNotHttp
+    - path: [errors, 0, json_pointer]
+      value: "/is_based_on/0/url"
+    - path: [errors, 1]
+      value: 'Upstream work "Scheme-less image" has image "nf-co.re/logo.png", which is not an absolute http:// or https:// URL; Galaxy refuses to import the workflow.'
+    - path: [errors, 1, linter]
+      value: BasedOnWorkUrlNotHttp
+    - path: [errors, 1, json_pointer]
+      value: "/is_based_on/1/image"
+    - path: [errors, 2]
+      value: 'Creator "Scheme-less Person" of upstream work "Creator URLs" has url "orcid.org/0000-0002-1825-0097", which is not an absolute http:// or https:// URL; Galaxy refuses to import the workflow.'
+    - path: [errors, 2, linter]
+      value: BasedOnWorkUrlNotHttp
+    - path: [errors, 2, json_pointer]
+      value: "/is_based_on/2/creator/0/url"
+    - path: [errors, 3]
+      value: 'Creator "Script Organization" of upstream work "Creator URLs" has image "javascript:alert(1)", which is not an absolute http:// or https:// URL; Galaxy refuses to import the workflow.'
+    - path: [errors, 3, linter]
+      value: BasedOnWorkUrlNotHttp
+    - path: [errors, 3, json_pointer]
+      value: "/is_based_on/2/creator/1/image"
+
+test_lint_is_based_on_clean:
+  fixture: synthetic-is-based-on.gxwf.yml
+  operation: lint_format2
+  assertions:
+    - path: [error_count]
+      value: 0

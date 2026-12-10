@@ -5333,7 +5333,7 @@ class BasedOnWork(Saveable):
 
     def __init__(
         self,
-        name: Any | None = None,
+        name: Any,
         alternateName: Any | None = None,
         description: Any | None = None,
         identifier: Any | None = None,
@@ -5415,7 +5415,7 @@ class BasedOnWork(Saveable):
             try:
                 name = _load_field(
                     _doc.get("name"),
-                    uri_union_of_None_type_or_strtype_True_False_None_None,
+                    uri_strtype_True_False_None_None,
                     baseuri,
                     loadingOptions,
                     lc=_doc.get("name")
@@ -5463,7 +5463,7 @@ class BasedOnWork(Saveable):
             if docRoot is not None:
                 name = docRoot
             else:
-                name = "_:" + str(_uuid__.uuid4())
+                _errors__.append(ValidationException("missing name"))
         if not __original_name_is_none:
             baseuri = cast(str, name)
         class_ = None
