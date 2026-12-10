@@ -1235,19 +1235,20 @@ wrote the Galaxy workflow.</p>
 <div class="col-xs-12 col-lg-6 description-header">description</div>
 </div>
 <div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>name</code></div>
+<div class="col-xs-2 col-lg-1">required</div>
+<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Name of the upstream work (e.g. <code>nf-core/demo</code>). Required: Galaxy
+refuses to import a workflow whose <code>is_based_on</code> entry has no name.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
 <div class="col-xs-3 col-lg-2"><code>class</code></div>
 <div class="col-xs-2 col-lg-1">optional</div>
 <div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
 <div class="col-xs-12 col-lg-6 description-col"><p>The <code>schema.org &lt;https://schema.org/&gt;</code>_ class of the upstream work,
 e.g. <code>SoftwareSourceCode</code> or <code>ComputationalWorkflow</code>. Galaxy
 treats a missing value as <code>SoftwareSourceCode</code>.</p>
-</div>
-</div>
-<div class="row responsive-table-row">
-<div class="col-xs-3 col-lg-2"><code>name</code></div>
-<div class="col-xs-2 col-lg-1">optional</div>
-<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
-<div class="col-xs-12 col-lg-6 description-col"><p>Name of the upstream work (e.g. <code>nf-core/demo</code>).</p>
 </div>
 </div>
 <div class="row responsive-table-row">
@@ -1276,14 +1277,18 @@ treats a missing value as <code>SoftwareSourceCode</code>.</p>
 <div class="col-xs-3 col-lg-2"><code>image</code></div>
 <div class="col-xs-2 col-lg-1">optional</div>
 <div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
-<div class="col-xs-12 col-lg-6 description-col"><p>HTTP(S) URL of an image or logo for the upstream work.</p>
+<div class="col-xs-12 col-lg-6 description-col"><p>URL of an image or logo for the upstream work. Must be an absolute
+<code>http://</code> or <code>https://</code> URL; Galaxy refuses to import the
+workflow otherwise.</p>
 </div>
 </div>
 <div class="row responsive-table-row">
 <div class="col-xs-3 col-lg-2"><code>url</code></div>
 <div class="col-xs-2 col-lg-1">optional</div>
 <div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
-<div class="col-xs-12 col-lg-6 description-col"><p>HTTP(S) URL of the upstream work, such as its source repository.</p>
+<div class="col-xs-12 col-lg-6 description-col"><p>URL of the upstream work, such as its source repository. Must be an
+absolute <code>http://</code> or <code>https://</code> URL; Galaxy refuses to import
+the workflow otherwise.</p>
 </div>
 </div>
 <div class="row responsive-table-row">
@@ -1307,7 +1312,9 @@ treats a missing value as <code>SoftwareSourceCode</code>.</p>
 <div class="col-xs-7 col-lg-3"><code>list[<a href="#CreatorPerson">CreatorPerson</a> | <a href="#CreatorOrganization">CreatorOrganization</a>] | None</code></div>
 <div class="col-xs-12 col-lg-6 description-col"><p>Creator(s) of the upstream work. An array of schema.org
 CreatorPerson or CreatorOrganization objects, distinguished by the
-<code>class</code> field (<code>Person</code> or <code>Organization</code>).</p>
+<code>class</code> field (<code>Person</code> or <code>Organization</code>).
+Their <code>url</code> and <code>image</code> must also be absolute <code>http://</code> or
+<code>https://</code> URLs for Galaxy to import the workflow.</p>
 </div>
 </div></div><h2 id="NativeSourceMetadata" class="section">NativeSourceMetadata <a href="#NativeSourceMetadata">&sect;</a></h2><p>Provenance tracking for workflows imported from external sources.
 Contains either a direct URL or TRS (Tool Registry Service) metadata,
