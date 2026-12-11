@@ -138,3 +138,22 @@ def test_native_null_value_from_is_not_linted():
     lint_ga(lint_context, ensure_native(native), raw_dict=native)
 
     assert lint_context.error_messages == []
+
+
+@pytest.mark.parametrize("list_form", [False, True])
+def test_linked_state_keeps_the_rest_of_the_in_entry(list_form):
+    # A $link in state gives the source of the input that in describes.
+    entry = {"default": 4, "valueFrom": "$(self + 1)"}
+    workflow = load("synthetic-step-input-value-from.gxwf.yml")
+    workflow["steps"]["on_connection"] = {
+        "tool_id": "gx_int",
+        "state": {"parameter": {"$link": "n"}},
+        "in": [{"id": "parameter", **entry}] if list_form else {"parameter": entry},
+    }
+
+    native = python_to_workflow(workflow)
+
+    assert native["steps"]["1"]["in"] == {"parameter": {"default": 4, "value_from": "$(self + 1)"}}
+    assert list(native["steps"]["1"]["input_connections"]) == ["parameter"]
+    (step_input,) = normalized_format2(workflow).steps[0].in_
+    assert step_input.source == "n"
