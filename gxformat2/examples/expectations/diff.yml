@@ -10,6 +10,7 @@
 #   id is the step's raw id as written, or null.
 # change:  { label, fields{field: {before, after}}, state{path: {kind, before, after}},
 #            in_defaults{port: {before, after}}, in_value_froms{port: {before, after}},
+#            in_scopes{port: {before, after}},
 #            out_actions{port: {before, after}},
 #            connections_in/connections_out/upstream/downstream: {added[], removed[]},
 #            plan_fields_before{}, plan_fields_after{} }
@@ -769,4 +770,18 @@ test_diff_changed_step_input_value_from:
     - path: [steps, changed, on_nothing, in_value_froms, parameter, before]
       value: "$(7)"
     - path: [steps, changed, on_nothing, in_value_froms, parameter, after]
+      value: null
+
+test_diff_changed_step_input_scope:
+  fixture: synthetic-step-input-scope.gxwf.yml
+  fixture_after: synthetic-diff-step-input-scope-changed.gxwf.yml
+  operation: diff_workflows
+  assertions:
+    - path: [has_changes]
+      value: true
+    - path: [steps, changed, $length]
+      value: 1
+    - path: [steps, changed, rename, in_scopes, sample_name, before]
+      value: step
+    - path: [steps, changed, rename, in_scopes, sample_name, after]
       value: null

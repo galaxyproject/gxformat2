@@ -1656,3 +1656,9 @@
   description: format2/synthetic-lint-step-input-scope.gxwf.yml converted by gxwf-to-native, unedited.
   tests:
     - tests/test_interop_tests.py
+
+- file: format2/synthetic-diff-step-input-scope-changed.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
