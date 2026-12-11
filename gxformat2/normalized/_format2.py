@@ -597,13 +597,23 @@ def _pre_clean_step(step: dict[str, Any]) -> dict[str, Any]:
     if link_connections:
         in_val = step.get("in")
         if isinstance(in_val, list):
-            extra = [{"id": k, "source": srcs if len(srcs) > 1 else srcs[0]} for k, srcs in link_connections.items()]
-            step["in"] = in_val + extra
+            sources_by_id = {k: srcs if len(srcs) > 1 else srcs[0] for k, srcs in link_connections.items()}
+            step["in"] = [
+                (
+                    {**entry, "source": sources_by_id.pop(entry["id"])}
+                    if isinstance(entry, dict) and entry.get("id") in sources_by_id
+                    else entry
+                )
+                for entry in in_val
+            ] + [{"id": k, "source": source} for k, source in sources_by_id.items()]
         else:
-            in_dict = dict(in_val) if isinstance(in_val, dict) else {}
+            in_dict: dict[str, Any] = dict(in_val) if isinstance(in_val, dict) else {}
             for key, sources in link_connections.items():
                 source = sources if len(sources) > 1 else sources[0]
-                in_dict[key] = {"source": source} if isinstance(source, list) else source
+                if isinstance(in_dict.get(key), dict):
+                    in_dict[key] = {**in_dict[key], "source": source}
+                else:
+                    in_dict[key] = {"source": source} if isinstance(source, list) else source
             step["in"] = in_dict
 
     # Recursively clean subworkflow runs
