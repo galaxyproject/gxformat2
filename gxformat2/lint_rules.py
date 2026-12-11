@@ -94,3 +94,36 @@ class StepInputValueFromInvalid(Linter):
     severity = "error"
     applies_to = ("format2", "native")
     profile = "structural"
+
+
+class StepInputNotFound(Linter):
+    """A step's connected ``in`` entry must name an input of the inline subworkflow it runs, or have ``scope: step``.
+
+    A name that is anywhere in the step's ``when`` is accepted without one, as Galaxy accepted
+    it before ``scope`` existed; Galaxy refuses others when it saves the workflow.
+    """
+
+    severity = "error"
+    applies_to = ("format2", "native")
+    profile = "structural"
+
+
+class StepInputScopeConflict(Linter):
+    """A step input with ``scope: step`` must not have the name of an input of the inline subworkflow the step runs."""
+
+    severity = "error"
+    applies_to = ("format2", "native")
+    profile = "structural"
+
+
+class StepInputReferenceNotFound(Linter):
+    """What a step's expressions read must exist.
+
+    ``step_inputs.<name>`` needs a step input with ``scope: step``. In a ``valueFrom`` or an
+    output's ``rename``, ``inputs.<name>`` must not name one; in the ``valueFrom`` of a step
+    that runs an inline subworkflow it must name an input of that subworkflow.
+    """
+
+    severity = "error"
+    applies_to = ("format2", "native")
+    profile = "structural"

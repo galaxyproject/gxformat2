@@ -21,6 +21,9 @@ structural:
     - InputDefaultTypeInvalid
     - ReportMarkdownInvalid
     - StepInputValueFromInvalid
+    - StepInputNotFound
+    - StepInputScopeConflict
+    - StepInputReferenceNotFound
 
 best-practices:
   description: "Deviations from recommended authoring practice."

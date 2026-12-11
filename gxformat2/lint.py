@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Any, NamedTuple
 from urllib.parse import urlparse
 
@@ -16,6 +16,7 @@ from gxformat2._identifiers import (
     IdentifierScheme,
     parse_identifier,
 )
+from gxformat2._labels import Labels
 from gxformat2.lint_rules import (
     BasedOnWorkUrlNotHttp,
     CreatorIdentifierInvalid,
@@ -26,6 +27,9 @@ from gxformat2.lint_rules import (
     FrameIsEmpty,
     FrameReferenceNotFound,
     NativeStepKeyNotInteger,
+    StepInputNotFound,
+    StepInputReferenceNotFound,
+    StepInputScopeConflict,
     StepInputValueFromInvalid,
     StepLabelNotUnique,
 )
@@ -55,6 +59,7 @@ from gxformat2.schema.gxformat2 import GalaxyWorkflow as Format2LaxModel
 from gxformat2.schema.gxformat2_strict import GalaxyWorkflow as Format2StrictModel
 from gxformat2.schema.native import BasedOnWork as NativeBasedOnWork
 from gxformat2.schema.native import NativeGalaxyWorkflow as NativeLaxModel
+from gxformat2.schema.native import NativePostJobAction
 from gxformat2.schema.native_strict import NativeGalaxyWorkflow as NativeStrictModel
 from gxformat2.yaml import ordered_load, ordered_load_path
 
@@ -79,6 +84,45 @@ ID_FORMATS: dict[IdentifierScheme, str] = {
 # Galaxy types these fields as ``AnyHttpUrl``; validating with the same type keeps the two in step.
 HTTP_URL_ADAPTER: TypeAdapter[AnyHttpUrl] = TypeAdapter(AnyHttpUrl)
 HTTP_URL_FIELDS = ("url", "image")
+
+
+# Inputs an ``in`` block may name whatever the step runs: the condition of Galaxy's editor, and a
+# connection that only orders two steps (Format2, native).
+STEP_LEVEL_INPUTS = {"when", "$step", "__NO_INPUT_OUTPUT_NAME__"}
+
+
+# What ``$(...)`` and ``${...}`` expressions are made of, as far as finding their end and references needs.
+EXPRESSION_START = re.compile(r"\$([({])")
+JAVASCRIPT_TOKEN = re.compile(
+    r"""(?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<comment>//[^\n]*|/\*.*?\*/)|.""", re.DOTALL
+)
+JAVASCRIPT_OBJECT_MEMBERS = {"hasOwnProperty", "propertyIsEnumerable", "toString", "valueOf"}
+
+
+class _StepInputLint(NamedTuple):
+    """One entry of a step's ``in`` block."""
+
+    context: LintContext
+    step_scoped: bool
+    # It has a connection or a valueFrom. Galaxy ignores a default for a name it does not know.
+    is_fed: bool
+
+
+class _StepExpressionLint(NamedTuple):
+    """An expression of a step that reads its inputs."""
+
+    context: LintContext
+    # As the messages name it.
+    description: str
+    text: str
+
+
+class _StepExpressionsLint(NamedTuple):
+    """The expressions of a step that read its inputs."""
+
+    when: list[_StepExpressionLint]
+    value_from: list[_StepExpressionLint]
+    rename: list[_StepExpressionLint]
 
 
 class _ReplacementScope(NamedTuple):
@@ -159,6 +203,7 @@ def lint_ga(lint_context, nnw, raw_dict: dict | None = None, path=None):
                     entry["value_from"],
                     "value_from",
                 )
+        _lint_native_step_inputs(step_context, order_index_str, step)
 
     _lint_native_input_defaults(lint_context, nnw)
     _lint_based_on_urls(lint_context, nnw.is_based_on)
@@ -220,6 +265,7 @@ def lint_format2(lint_context, nf2, raw_dict: dict | None = None, path=None):
         for step_input in step.in_:
             if step_input.valueFrom is not None:
                 _lint_value_from(lint_context, step.label or step.id, step_input.id, step_input.valueFrom, "valueFrom")
+        _lint_format2_step_inputs(lint_context, step)
         if isinstance(step.run, NormalizedFormat2):
             if not step.run.steps:
                 lint_context.error("subworkflow is missing steps or steps are empty")
@@ -246,6 +292,207 @@ def _lint_value_from(
             f"Step {step_name}: input '{input_name}': {field} must be a non-empty expression string.",
             linter=StepInputValueFromInvalid,
         )
+
+
+def _lint_format2_step_inputs(lint_context: LintContext, step: NormalizedWorkflowStep) -> None:
+    subworkflow_inputs = None
+    if isinstance(step.run, NormalizedFormat2):
+        subworkflow_inputs = _known_input_names(inp.id for inp in step.run.inputs) if step.run.steps else None
+    _lint_step_inputs(
+        step.label or step.id,
+        {
+            step_input.id: _StepInputLint(
+                lint_context, step_input.scope == "step", bool(step_input.source or step_input.valueFrom)
+            )
+            for step_input in step.in_
+            if step_input.id
+        },
+        subworkflow_inputs,
+        _StepExpressionsLint(
+            when=[_StepExpressionLint(lint_context, "when", step.when)] if step.when else [],
+            value_from=[
+                _StepExpressionLint(lint_context, f"valueFrom of input '{step_input.id}'", step_input.valueFrom)
+                for step_input in step.in_
+                if step_input.valueFrom
+            ],
+            rename=[
+                _StepExpressionLint(lint_context, f"rename of output '{output.id}'", output.rename)
+                for output in step.out
+                if output.rename
+            ]
+            + _rename_expressions(lint_context, step.post_job_actions),
+        ),
+    )
+
+
+def _lint_native_step_inputs(step_context: LintContext, step_key: str, step: NormalizedNativeStep) -> None:
+    subworkflow_inputs = None
+    if step.type_ == NativeStepType.subworkflow and step.subworkflow is not None and step.subworkflow.steps:
+        subworkflow_inputs = _known_input_names(s.label for s in step.subworkflow.steps.values() if s.is_input_step)
+        if subworkflow_inputs is not None:
+            # Galaxy connects by the id, whatever the name.
+            subworkflow_inputs.update(
+                name
+                for name, connections in step.input_connections.items()
+                if any(connection.input_subworkflow_step_id is not None for connection in connections)
+            )
+    entries = {name: entry for name, entry in (step.in_ or {}).items() if isinstance(entry, dict)}
+    in_context = _child_context(step_context, "in")
+    connections_context = _child_context(step_context, "input_connections")
+    inputs = {
+        name: _StepInputLint(_child_context(connections_context, name), False, bool(connections))
+        for name, connections in step.input_connections.items()
+    }
+    for name, entry in entries.items():
+        is_fed = bool(step.input_connections.get(name) or entry.get("value_from"))
+        inputs[name] = _StepInputLint(_child_context(in_context, name), entry.get("scope") == "step", is_fed)
+    _lint_step_inputs(
+        step.label or step_key,
+        inputs,
+        subworkflow_inputs,
+        _StepExpressionsLint(
+            when=[_StepExpressionLint(_child_context(step_context, "when"), "when", step.when)] if step.when else [],
+            value_from=[
+                _StepExpressionLint(
+                    _child_context(_child_context(in_context, name), "value_from"),
+                    f"value_from of input '{name}'",
+                    entry["value_from"],
+                )
+                for name, entry in entries.items()
+                if entry.get("value_from")
+            ],
+            rename=_rename_expressions(_child_context(step_context, "post_job_actions"), step.post_job_actions),
+        ),
+    )
+
+
+def _known_input_names(labels: Iterable[str | None]) -> set[str] | None:
+    """Return the names of a subworkflow's inputs, or ``None`` if one is unlabelled.
+
+    Galaxy makes up the name of an unlabelled input, e.g. ``0:Input dataset``.
+    """
+    names = set()
+    for label in labels:
+        if not label or Labels.is_unlabeled_input(label):
+            return None
+        names.add(label)
+    return names
+
+
+def _is_input_by_index(name: str) -> bool:
+    """Whether Galaxy takes the name of a subworkflow step's input for an index, as in ``0:Input dataset``."""
+    return name.split(":", 1)[0].isdigit()
+
+
+def _rename_expressions(
+    context: LintContext, post_job_actions: dict[str, NativePostJobAction] | None
+) -> list[_StepExpressionLint]:
+    return [
+        _StepExpressionLint(_child_context(context, key), f"rename of output '{action.output_name}'", new_name)
+        for key, action in (post_job_actions or {}).items()
+        if action.action_type == RENAME_ACTION
+        and isinstance(new_name := (action.action_arguments or {}).get("newname"), str)
+    ]
+
+
+def _lint_step_inputs(
+    step_name: str,
+    inputs: dict[str, _StepInputLint],
+    subworkflow_inputs: set[str] | None,
+    expressions: _StepExpressionsLint,
+) -> None:
+    """Check the names in a step's ``in`` block, and those its expressions read.
+
+    ``subworkflow_inputs`` is ``None`` on a step whose inputs are not known here, such as one that
+    runs a tool. A ``when`` may read any input as ``inputs.<name>``, as it did before ``scope``
+    existed; like Galaxy, accept a name without ``scope`` if it is anywhere in the ``when``.
+    """
+    prefix = f"Step {step_name}"
+    step_scoped = {name for name, step_input in inputs.items() if step_input.step_scoped}
+
+    for expression in [*expressions.when, *expressions.value_from, *expressions.rename]:
+        for name in _expression_references("step_inputs", expression.text):
+            if name not in step_scoped:
+                problem = (
+                    f"input '{name}' has no scope: step"
+                    if name in inputs
+                    else f"the step has no input '{name}' with scope: step"
+                )
+                expression.context.error(
+                    f"{prefix}: {expression.description} reads step_inputs.{name}, but {problem}.",
+                    linter=StepInputReferenceNotFound,
+                )
+    for expression in [*expressions.value_from, *expressions.rename]:
+        for name in _expression_references("inputs", expression.text):
+            if name in step_scoped:
+                expression.context.error(
+                    f"{prefix}: {expression.description} reads inputs.{name}, but input '{name}' has scope: step; "
+                    f"read it as step_inputs.{name}.",
+                    linter=StepInputReferenceNotFound,
+                )
+    if subworkflow_inputs is None:
+        return
+    for expression in expressions.value_from:
+        for name in _expression_references("inputs", expression.text):
+            if name not in step_scoped | subworkflow_inputs and not _is_input_by_index(name):
+                expression.context.error(
+                    f"{prefix}: {expression.description} reads inputs.{name}, which is not an input of the subworkflow.",
+                    linter=StepInputReferenceNotFound,
+                )
+    for name, step_input in inputs.items():
+        if step_input.step_scoped:
+            if name in subworkflow_inputs:
+                step_input.context.error(
+                    f"{prefix}: input '{name}' has scope: step, but is an input of the subworkflow.",
+                    linter=StepInputScopeConflict,
+                )
+        elif not (
+            name in subworkflow_inputs | STEP_LEVEL_INPUTS
+            or _is_input_by_index(name)
+            or any(name in when.text for when in expressions.when)
+            or not step_input.is_fed
+        ):
+            step_input.context.error(
+                f"{prefix}: input '{name}' is not an input of the subworkflow and has no scope: step.",
+                linter=StepInputNotFound,
+            )
+
+
+def _expression_references(variable: str, text: str) -> list[str]:
+    """Return the names an expression reads as ``variable.name`` or ``variable["name"]``, each once.
+
+    A computed name, as in ``variable[other]``, is not known before the workflow runs.
+    """
+    pattern = re.compile(
+        rf"""(?<![\w$.]){variable}\s*(?:\??\.\s*((?:[^\W\d]|\$)[\w$]*)|(?:\?\.)?\s*\[\s*(["'])([^"'\\]+)\2\s*\])"""
+    )
+    names = (match[1] or match[3] for code in _expression_code(text) for match in pattern.finditer(code))
+    return [name for name in dict.fromkeys(names) if name not in JAVASCRIPT_OBJECT_MEMBERS]
+
+
+def _expression_code(text: str) -> Iterator[str]:
+    """Yield the JavaScript of each ``$(...)`` and ``${...}`` in ``text``.
+
+    Without comments, and with the content of only those strings that may name a property.
+    """
+    position = 0
+    while start := EXPRESSION_START.search(text, position):
+        position = start.end()
+        opener, closer = start[1], {"(": ")", "{": "}"}[start[1]]
+        depth = 0
+        code = ""
+        for token in JAVASCRIPT_TOKEN.finditer(text, start.start(1)):
+            position = token.end()
+            if token["comment"]:
+                code += " "
+            elif token["string"] and not code.rstrip().endswith("["):
+                code += '""'
+            else:
+                code += token[0]
+                depth += (token[0] == opener) - (token[0] == closer)
+            if depth == 0:
+                break
+        yield code
 
 
 def _validate_output_sources(lint_context, nf2: NormalizedFormat2):

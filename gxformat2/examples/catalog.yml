@@ -1630,3 +1630,29 @@
   tests:
     - tests/test_interop_tests.py
     - tests/test_schema_rules_catalog.py
+
+- file: format2/synthetic-step-input-when-legacy.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+
+- file: native/converted-step-input-when-legacy.ga
+  origin: converted
+  format: native
+  description: format2/synthetic-step-input-when-legacy.gxwf.yml converted by gxwf-to-native, unedited.
+  tests:
+    - tests/test_interop_tests.py
+
+- file: format2/synthetic-lint-step-input-scope.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+
+- file: native/converted-lint-step-input-scope.ga
+  origin: converted
+  format: native
+  description: format2/synthetic-lint-step-input-scope.gxwf.yml converted by gxwf-to-native, unedited.
+  tests:
+    - tests/test_interop_tests.py
