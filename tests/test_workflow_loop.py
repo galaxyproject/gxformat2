@@ -14,9 +14,9 @@ import pytest
 from gxformat2.converter import python_to_workflow
 from gxformat2.examples import load
 from gxformat2.export import from_galaxy_native
-from gxformat2.lint import lint_format2, lint_format2_path
+from gxformat2.lint import lint_format2, lint_format2_path, lint_ga
 from gxformat2.linting import LintContext
-from gxformat2.normalized import ensure_format2, normalized_format2, NormalizedFormat2
+from gxformat2.normalized import ensure_format2, ensure_native, normalized_format2, NormalizedFormat2
 from gxformat2.yaml import ordered_dump
 
 FORMAT2_LOOP_FIXTURES = ["synthetic-loop-single-variable.gxwf.yml", "synthetic-loop-cases.gxwf.yml"]
@@ -103,6 +103,25 @@ def test_real_galaxy_export_lints_clean_as_format2():
     lint_format2(lint_context, ensure_format2(exported, expand=True), raw_dict=exported)
 
     assert lint_context.error_messages == []
+
+
+@pytest.mark.parametrize("source,is_output", [("2:output", True), ("2:other", False), ("1:output", False)])
+def test_unlabelled_subworkflow_output_as_loop_source(source, is_output):
+    # On the subworkflow step, Galaxy names an unlabelled output by its step's index, "2:output".
+    native = load("converted-loop-cases.ga")
+    step = native["steps"]["2"]
+    for workflow_output in step["subworkflow"]["steps"]["2"]["workflow_outputs"]:
+        if workflow_output["output_name"] == "output":
+            workflow_output["label"] = None
+    step["loop"]["inputs"]["i1"]["output_source"] = source
+    native_context, format2_context = LintContext(), LintContext()
+
+    lint_ga(native_context, ensure_native(native))
+    lint_format2(format2_context, ensure_format2(native))
+
+    for lint_context in (native_context, format2_context):
+        errors = [error for error in lint_context.error_messages if "is not an output of the subworkflow" in error]
+        assert len(errors) == (0 if is_output else 1)
 
 
 def test_exported_loop_is_an_id_map():

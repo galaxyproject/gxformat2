@@ -16,6 +16,7 @@ from gxformat2._identifiers import (
     IdentifierScheme,
     parse_identifier,
 )
+from gxformat2._labels import Labels
 from gxformat2.lint_rules import (
     BasedOnWorkUrlNotHttp,
     CreatorIdentifierInvalid,
@@ -172,7 +173,7 @@ def lint_ga(lint_context, nnw, raw_dict: dict | None = None, path=None):
                 rules=list(step.loop.inputs.items()),
                 fields=NATIVE_LOOP_FIELDS,
                 subworkflow_inputs=_native_input_labels(subworkflow) if subworkflow else None,
-                subworkflow_outputs=_native_output_labels(subworkflow) if subworkflow else None,
+                subworkflow_outputs=_native_output_names(subworkflow) if subworkflow else None,
             )
 
         if step.type_ == NativeStepType.subworkflow and step.subworkflow is not None:
@@ -275,7 +276,7 @@ def _lint_format2_loop(lint_context: LintContext, step: NormalizedWorkflowStep) 
         rules=[(rule.id, rule) for rule in step.loop],
         fields=FORMAT2_LOOP_FIELDS,
         subworkflow_inputs={inp.id for inp in run.inputs if inp.id} if run else None,
-        subworkflow_outputs={out.id for out in run.outputs if out.id} if run else None,
+        subworkflow_outputs=_format2_output_names(run) if run else None,
     )
 
 
@@ -283,8 +284,30 @@ def _native_input_labels(workflow: NormalizedNativeWorkflow) -> set[str]:
     return {step.label for step in workflow.steps.values() if step.is_input_step and step.label}
 
 
-def _native_output_labels(workflow: NormalizedNativeWorkflow) -> set[str]:
-    return {output.label for step in workflow.steps.values() for output in step.workflow_outputs if output.label}
+def _native_output_names(workflow: NormalizedNativeWorkflow) -> set[str]:
+    """Return the names of a subworkflow's outputs on the step that runs it.
+
+    Galaxy names an unlabelled output by its step's index, e.g. ``2:out_file1``.
+    """
+    return {
+        output.label or f"{key}:{output.output_name}"
+        for key, step in workflow.steps.items()
+        for output in step.workflow_outputs
+    }
+
+
+def _format2_output_names(workflow: NormalizedFormat2) -> set[str]:
+    """Return the names ``_native_output_names`` gives once converted, where inputs come before steps."""
+    labels = [inp.id for inp in workflow.inputs] + [step.label or step.id for step in workflow.steps]
+    indexes = {label: index for index, label in enumerate(labels)}
+    names = set()
+    for output in workflow.outputs:
+        if output.id and not Labels.is_anonymous_output_label(output.id):
+            names.add(output.id)
+        elif output.outputSource:
+            source = workflow.resolve_source(output.outputSource)
+            names.add(f"{indexes.get(source.step_label)}:{source.output_name}")
+    return names
 
 
 def _lint_loop(
