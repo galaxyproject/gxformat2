@@ -14701,6 +14701,7 @@ class WorkflowStepInput(Identified, Sink, Labeled):
         label: Any | None = None,
         default: Any | None = None,
         valueFrom: Any | None = None,
+        scope: Any | None = None,
         extension_fields: MutableMapping[str, Any] | None = None,
         loadingOptions: LoadingOptions | None = None,
     ) -> None:
@@ -14717,6 +14718,7 @@ class WorkflowStepInput(Identified, Sink, Labeled):
         self.label = label
         self.default = default
         self.valueFrom = valueFrom
+        self.scope = scope
 
     def __eq__(self, other: Any) -> bool:
         if isinstance(other, WorkflowStepInput):
@@ -14726,11 +14728,14 @@ class WorkflowStepInput(Identified, Sink, Labeled):
                 and self.label == other.label
                 and self.default == other.default
                 and self.valueFrom == other.valueFrom
+                and self.scope == other.scope
             )
         return False
 
     def __hash__(self) -> int:
-        return hash((self.id, self.source, self.label, self.default, self.valueFrom))
+        return hash(
+            (self.id, self.source, self.label, self.default, self.valueFrom, self.scope)
+        )
 
     @classmethod
     def fromDoc(
@@ -14990,6 +14995,53 @@ class WorkflowStepInput(Identified, Sink, Labeled):
                                 "is not valid because:",
                             )
                         )
+        scope = None
+        if "scope" in _doc:
+            try:
+                scope = _load_field(
+                    _doc.get("scope"),
+                    uri_union_of_None_type_or_WorkflowStepInputScopeLoader_False_True_None_None,
+                    baseuri,
+                    loadingOptions,
+                    lc=_doc.get("scope")
+                )
+
+            except ValidationException as e:
+                error_message, to_print, verb_tensage = parse_errors(str(e))
+
+                if str(e) == "missing required field `scope`":
+                    _errors__.append(
+                        ValidationException(
+                            str(e),
+                            None
+                        )
+                    )
+                else:
+                    val = _doc.get("scope")
+                    if error_message != str(e):
+                        val_type = convert_typing(extract_type(type(val)))
+                        _errors__.append(
+                            ValidationException(
+                                "the `scope` field is not valid because:",
+                                SourceLine(_doc, "scope", str),
+                                [ValidationException(f"Value is a {val_type}, "
+                                                     f"but valid {to_print} for this field "
+                                                     f"{verb_tensage} {error_message}",
+                                                     detailed_message=f"Value `{val}` is a {val_type}, "
+                                                     f"but valid {to_print} for this field "
+                                                     f"{verb_tensage} {error_message}")],
+                            )
+                        )
+                    else:
+                        _errors__.append(
+                            ValidationException(
+                                "the `scope` field is not valid because:",
+                                SourceLine(_doc, "scope", str),
+                                [e],
+                                detailed_message=f"the `scope` field with value `{val}` "
+                                "is not valid because:",
+                            )
+                        )
         extension_fields: MutableMapping[str, Any] = {}
         for k in _doc.keys():
             if k not in cls.attrs:
@@ -15005,7 +15057,7 @@ class WorkflowStepInput(Identified, Sink, Labeled):
                 else:
                     _errors__.append(
                         ValidationException(
-                            "invalid field `{}`, expected one of: `id`, `source`, `label`, `default`, `valueFrom`".format(
+                            "invalid field `{}`, expected one of: `id`, `source`, `label`, `default`, `valueFrom`, `scope`".format(
                                 k
                             ),
                             SourceLine(_doc, k, str),
@@ -15020,6 +15072,7 @@ class WorkflowStepInput(Identified, Sink, Labeled):
             label=label,
             default=default,
             valueFrom=valueFrom,
+            scope=scope,
             extension_fields=extension_fields,
             loadingOptions=loadingOptions,
         )
@@ -15055,6 +15108,9 @@ class WorkflowStepInput(Identified, Sink, Labeled):
             r["valueFrom"] = save(
                 self.valueFrom, top=False, base_url=self.id, relative_uris=relative_uris
             )
+        if self.scope is not None:
+            u = save_relative_uri(self.scope, self.id, False, None, relative_uris)
+            r["scope"] = u
 
         # top refers to the directory level
         if top:
@@ -15065,7 +15121,7 @@ class WorkflowStepInput(Identified, Sink, Labeled):
         return r
 
     attrs: ClassVar[Collection[str]] = frozenset(
-        ["id", "source", "label", "default", "valueFrom"]
+        ["id", "source", "label", "default", "valueFrom", "scope"]
     )
 
 
@@ -18932,6 +18988,7 @@ _vocab.update({
     "WorkflowOutputParameter": "https://galaxyproject.org/gxformat2/v19_09#WorkflowOutputParameter",
     "WorkflowStep": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStep",
     "WorkflowStepInput": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepInput",
+    "WorkflowStepInputScope": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepInputScope",
     "WorkflowStepOutput": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepOutput",
     "WorkflowStepType": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType",
     "WorkflowTextOption": "https://galaxyproject.org/gxformat2/gxformat2common#WorkflowTextOption",
@@ -18953,6 +19010,7 @@ _vocab.update({
     "pause": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType/pause",
     "pick_value": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType/pick_value",
     "record": "https://w3id.org/cwl/salad#record",
+    "step": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepInputScope/step",
     "string": "http://www.w3.org/2001/XMLSchema#string",
     "subworkflow": "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType/subworkflow",
     "text": "https://galaxyproject.org/gxformat2/v19_09#GalaxyType/text",
@@ -19013,6 +19071,7 @@ _rvocab.update({
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowOutputParameter": "WorkflowOutputParameter",
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStep": "WorkflowStep",
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepInput": "WorkflowStepInput",
+    "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepInputScope": "WorkflowStepInputScope",
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepOutput": "WorkflowStepOutput",
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType": "WorkflowStepType",
     "https://galaxyproject.org/gxformat2/gxformat2common#WorkflowTextOption": "WorkflowTextOption",
@@ -19034,6 +19093,7 @@ _rvocab.update({
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType/pause": "pause",
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType/pick_value": "pick_value",
     "https://w3id.org/cwl/salad#record": "record",
+    "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepInputScope/step": "step",
     "http://www.w3.org/2001/XMLSchema#string": "string",
     "https://galaxyproject.org/gxformat2/v19_09#WorkflowStepType/subworkflow": "subworkflow",
     "https://galaxyproject.org/gxformat2/v19_09#GalaxyType/text": "text",
@@ -19204,6 +19264,12 @@ WorkflowOutputParameterLoader: Final = _RecordLoader(
 WorkflowStepLoader: Final = _RecordLoader(WorkflowStep, None, None)
 SinkProxyLoader: Final = _ProxyLoader("SinkLoader")
 WorkflowStepInputLoader: Final = _RecordLoader(WorkflowStepInput, None, None)
+WorkflowStepInputScopeLoader: Final = _EnumLoader(("step",), "WorkflowStepInputScope")
+"""
+What a step input is for, if not for the step's tool or subworkflow.
+
+step: the step itself; only its expressions read the input.
+"""
 ReportLoader: Final = _RecordLoader(Report, None, None)
 WorkflowStepOutputLoader: Final = _RecordLoader(WorkflowStepOutput, None, None)
 BaseCommentProxyLoader: Final = _ProxyLoader("BaseCommentLoader")
@@ -19546,6 +19612,17 @@ uri_union_of_None_type_or_Any_type_False_False_None_None: Final = _URILoader(
 )
 uri_union_of_None_type_or_strtype_or_array_of_strtype_False_False_2_None: Final = (
     _URILoader(union_of_None_type_or_strtype_or_array_of_strtype, False, False, 2, None)
+)
+union_of_None_type_or_WorkflowStepInputScopeLoader: Final = _UnionLoader(
+    (
+        None_type,
+        WorkflowStepInputScopeLoader,
+    )
+)
+uri_union_of_None_type_or_WorkflowStepInputScopeLoader_False_True_None_None: Final = (
+    _URILoader(
+        union_of_None_type_or_WorkflowStepInputScopeLoader, False, True, None, None
+    )
 )
 union_of_None_type_or_floattype_or_inttype: Final = _UnionLoader(
     (

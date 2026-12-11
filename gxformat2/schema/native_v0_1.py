@@ -11398,6 +11398,7 @@ class NativeStepInputSetting(Saveable):
         self,
         default: Any | None = None,
         value_from: Any | None = None,
+        scope: Any | None = None,
         extension_fields: MutableMapping[str, Any] | None = None,
         loadingOptions: LoadingOptions | None = None,
     ) -> None:
@@ -11411,16 +11412,19 @@ class NativeStepInputSetting(Saveable):
             self.loadingOptions = LoadingOptions()
         self.default = default
         self.value_from = value_from
+        self.scope = scope
 
     def __eq__(self, other: Any) -> bool:
         if isinstance(other, NativeStepInputSetting):
             return bool(
-                self.default == other.default and self.value_from == other.value_from
+                self.default == other.default
+                and self.value_from == other.value_from
+                and self.scope == other.scope
             )
         return False
 
     def __hash__(self) -> int:
-        return hash((self.default, self.value_from))
+        return hash((self.default, self.value_from, self.scope))
 
     @classmethod
     def fromDoc(
@@ -11530,6 +11534,53 @@ class NativeStepInputSetting(Saveable):
                                 "is not valid because:",
                             )
                         )
+        scope = None
+        if "scope" in _doc:
+            try:
+                scope = _load_field(
+                    _doc.get("scope"),
+                    uri_union_of_None_type_or_NativeStepInputScopeLoader_False_True_None_None,
+                    baseuri,
+                    loadingOptions,
+                    lc=_doc.get("scope")
+                )
+
+            except ValidationException as e:
+                error_message, to_print, verb_tensage = parse_errors(str(e))
+
+                if str(e) == "missing required field `scope`":
+                    _errors__.append(
+                        ValidationException(
+                            str(e),
+                            None
+                        )
+                    )
+                else:
+                    val = _doc.get("scope")
+                    if error_message != str(e):
+                        val_type = convert_typing(extract_type(type(val)))
+                        _errors__.append(
+                            ValidationException(
+                                "the `scope` field is not valid because:",
+                                SourceLine(_doc, "scope", str),
+                                [ValidationException(f"Value is a {val_type}, "
+                                                     f"but valid {to_print} for this field "
+                                                     f"{verb_tensage} {error_message}",
+                                                     detailed_message=f"Value `{val}` is a {val_type}, "
+                                                     f"but valid {to_print} for this field "
+                                                     f"{verb_tensage} {error_message}")],
+                            )
+                        )
+                    else:
+                        _errors__.append(
+                            ValidationException(
+                                "the `scope` field is not valid because:",
+                                SourceLine(_doc, "scope", str),
+                                [e],
+                                detailed_message=f"the `scope` field with value `{val}` "
+                                "is not valid because:",
+                            )
+                        )
         extension_fields: MutableMapping[str, Any] = {}
         for k in _doc.keys():
             if k not in cls.attrs:
@@ -11545,7 +11596,7 @@ class NativeStepInputSetting(Saveable):
                 else:
                     _errors__.append(
                         ValidationException(
-                            "invalid field `{}`, expected one of: `default`, `value_from`".format(
+                            "invalid field `{}`, expected one of: `default`, `value_from`, `scope`".format(
                                 k
                             ),
                             SourceLine(_doc, k, str),
@@ -11557,6 +11608,7 @@ class NativeStepInputSetting(Saveable):
         _constructed = cls(
             default=default,
             value_from=value_from,
+            scope=scope,
             extension_fields=extension_fields,
             loadingOptions=loadingOptions,
         )
@@ -11584,6 +11636,9 @@ class NativeStepInputSetting(Saveable):
                 base_url=base_url,
                 relative_uris=relative_uris,
             )
+        if self.scope is not None:
+            u = save_relative_uri(self.scope, base_url, False, None, relative_uris)
+            r["scope"] = u
 
         # top refers to the directory level
         if top:
@@ -11593,7 +11648,7 @@ class NativeStepInputSetting(Saveable):
                 r["$schemas"] = self.loadingOptions.schemas
         return r
 
-    attrs: ClassVar[Collection[str]] = frozenset(["default", "value_from"])
+    attrs: ClassVar[Collection[str]] = frozenset(["default", "value_from", "scope"])
 
 
 class NativeReport(Saveable):
@@ -13481,6 +13536,7 @@ _vocab.update({
     "NativeSourceMetadata": "https://galaxyproject.org/gxformat2/native_v0_1#NativeSourceMetadata",
     "NativeStep": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStep",
     "NativeStepInput": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInput",
+    "NativeStepInputScope": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInputScope",
     "NativeStepInputSetting": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInputSetting",
     "NativeStepOutput": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepOutput",
     "NativeStepType": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType",
@@ -13513,6 +13569,7 @@ _vocab.update({
     "pause": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/pause",
     "pick_value": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/pick_value",
     "record": "https://w3id.org/cwl/salad#record",
+    "step": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInputScope/step",
     "string": "http://www.w3.org/2001/XMLSchema#string",
     "subworkflow": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/subworkflow",
     "tool": "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/tool",
@@ -13548,6 +13605,7 @@ _rvocab.update({
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeSourceMetadata": "NativeSourceMetadata",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStep": "NativeStep",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInput": "NativeStepInput",
+    "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInputScope": "NativeStepInputScope",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInputSetting": "NativeStepInputSetting",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepOutput": "NativeStepOutput",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType": "NativeStepType",
@@ -13580,6 +13638,7 @@ _rvocab.update({
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/pause": "pause",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/pick_value": "pick_value",
     "https://w3id.org/cwl/salad#record": "record",
+    "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepInputScope/step": "step",
     "http://www.w3.org/2001/XMLSchema#string": "string",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/subworkflow": "subworkflow",
     "https://galaxyproject.org/gxformat2/native_v0_1#NativeStepType/tool": "tool",
@@ -13705,6 +13764,12 @@ NativeFreehandCommentLoader: Final = _RecordLoader(NativeFreehandComment, None, 
 NativeCommentLoader: Final = _UnionLoader((), "NativeCommentLoader")
 NativeStepLoader: Final = _RecordLoader(NativeStep, None, None)
 NativeStepInputSettingLoader: Final = _RecordLoader(NativeStepInputSetting, None, None)
+NativeStepInputScopeLoader: Final = _EnumLoader(("step",), "NativeStepInputScope")
+"""
+What a step input is for, if not for the step's tool or subworkflow.
+
+step: the step itself; only its expressions read the input.
+"""
 NativeReportLoader: Final = _RecordLoader(NativeReport, None, None)
 NativeCreatorLoader: Final = _UnionLoader((), "NativeCreatorLoader")
 NativeBasedOnWorkLoader: Final = _UnionLoader((), "NativeBasedOnWorkLoader")
@@ -13975,6 +14040,17 @@ union_of_None_type_or_array_of_NativeWorkflowOutputLoader: Final = _UnionLoader(
     (
         None_type,
         array_of_NativeWorkflowOutputLoader,
+    )
+)
+union_of_None_type_or_NativeStepInputScopeLoader: Final = _UnionLoader(
+    (
+        None_type,
+        NativeStepInputScopeLoader,
+    )
+)
+uri_union_of_None_type_or_NativeStepInputScopeLoader_False_True_None_None: Final = (
+    _URILoader(
+        union_of_None_type_or_NativeStepInputScopeLoader, False, True, None, None
     )
 )
 NativeGalaxyWorkflow_classLoader: Final = _EnumLoader(

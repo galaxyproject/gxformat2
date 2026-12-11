@@ -25,7 +25,7 @@ import json
 import logging
 import os
 import uuid as uuid_mod
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any, Literal, overload, TypedDict
 
@@ -790,15 +790,18 @@ def _build_format2_step_inputs(
 ) -> list[WorkflowStepInput]:
     """Convert native input_connections and ``in`` entries to Format2 step inputs."""
     in_list: list[WorkflowStepInput] = []
-    # Preserve existing 'in' defaults and value_from expressions
+    # Preserve existing 'in' defaults, value_from expressions and scopes
     defaults: dict[str, Any] = {}
     value_froms: dict[str, Any] = {}
+    scopes: dict[str, Any] = {}
     if step.in_:
         for key, value in step.in_.items():
             if isinstance(value, dict) and "default" in value:
                 defaults[key] = value["default"]
             if isinstance(value, dict) and value.get("value_from") is not None:
                 value_froms[key] = value["value_from"]
+            if isinstance(value, dict) and value.get("scope") is not None:
+                scopes[key] = value["scope"]
 
     for input_name, input_defs in step.input_connections.items():
         if not isinstance(input_defs, list):
@@ -823,13 +826,18 @@ def _build_format2_step_inputs(
                 source=source_val,
                 default=default,
                 valueFrom=value_froms.pop(actual_name, None),
+                scope=scopes.pop(actual_name, None),
             )
         )
 
-    # Add remaining defaults and value_from expressions without connections, in ``in`` order
+    # Add remaining entries without connections, in ``in`` order
     for key in step.in_ or {}:
-        if key in defaults or key in value_froms:
-            in_list.append(WorkflowStepInput(id=key, default=defaults.get(key), valueFrom=value_froms.get(key)))
+        if key in defaults or key in value_froms or key in scopes:
+            in_list.append(
+                WorkflowStepInput(
+                    id=key, default=defaults.get(key), valueFrom=value_froms.get(key), scope=scopes.get(key)
+                )
+            )
 
     return in_list
 
@@ -1469,7 +1477,11 @@ def _build_subworkflow_step(
     connect = _extract_connections(step)
     is_subworkflow = subworkflow is not None
     input_connections = _build_input_connections(
-        connect, ctx, is_subworkflow=is_subworkflow, subworkflow_ctx=subworkflow_child_ctx
+        connect,
+        ctx,
+        is_subworkflow=is_subworkflow,
+        subworkflow_ctx=subworkflow_child_ctx,
+        step_scoped={step_input.id for step_input in step.in_ if step_input.id and step_input.scope == "step"},
     )
     post_job_actions = _build_post_job_actions(step.out, step.post_job_actions)
     position = _default_position(step.position, order_index, ctx)
@@ -1512,7 +1524,7 @@ def _build_pause_step(
         inputs=[NativeStepInput(name=name, description="")],
         position=position,
         uuid=step.uuid,
-        in_=_extract_step_in_defaults(step.in_, value_from_only=True),
+        in_=_extract_step_in_defaults(step.in_, skip_default_only=True),
     )
 
 
@@ -1547,7 +1559,7 @@ def _build_pick_value_step(
         inputs=[NativeStepInput(name=name, description="")],
         position=position,
         uuid=step.uuid,
-        in_=_extract_step_in_defaults(step.in_, value_from_only=True),
+        in_=_extract_step_in_defaults(step.in_, skip_default_only=True),
     )
 
 
@@ -1572,20 +1584,20 @@ def _extract_connections(step: NormalizedWorkflowStep) -> dict[str, list]:
 
 
 def _extract_step_in_defaults(
-    step_in_: list[WorkflowStepInput], value_from_only: bool = False
+    step_in_: list[WorkflowStepInput], skip_default_only: bool = False
 ) -> dict[str, Any] | None:
-    """Collect ``in: {param: {default: ..., value_from: ...}}`` entries for native ``step["in"]``.
+    """Collect ``in: {param: {default: ..., value_from: ..., scope: ...}}`` entries for native ``step["in"]``.
 
     Galaxy reads ``step_dict["in"][name]["default"]`` to seed
     ``WorkflowStepInput.default_value`` and ``["value_from"]`` for
     ``WorkflowStepInput.value_from`` (see ``galaxy.managers.workflows``
     ``__module_from_dict``). Format2 surfaces these as
     ``WorkflowStepInput.default`` and ``valueFrom`` on the normalized step;
-    keep them on the native side so tool-state defaults, File-class defaults
-    and expressions are not lost. ``value_from_only`` keeps only the entries
-    with a ``valueFrom`` (with their default), for step types whose defaults
-    conversion has never carried but whose ``valueFrom`` Galaxy must see to
-    refuse.
+    keep them, and ``scope``, on the native side so tool-state defaults,
+    File-class defaults and expressions are not lost. ``skip_default_only``
+    leaves out the entries with nothing but a default, for step types whose
+    defaults conversion has never carried but whose ``valueFrom`` and
+    ``scope`` Galaxy must see to refuse.
     """
     in_entries: dict[str, Any] = {}
     for step_input in step_in_:
@@ -1597,9 +1609,9 @@ def _extract_step_in_defaults(
             entry["default"] = step_input.default
         if step_input.valueFrom is not None:
             entry["value_from"] = step_input.valueFrom
-        elif value_from_only:
-            continue
-        if entry:
+        if step_input.scope is not None:
+            entry["scope"] = step_input.scope
+        if entry and not (skip_default_only and entry.keys() == {"default"}):
             in_entries[input_id] = entry
     return in_entries or None
 
@@ -1609,7 +1621,9 @@ def _build_input_connections(
     ctx: _ConversionContext,
     is_subworkflow: bool = False,
     subworkflow_ctx: _ConversionContext | None = None,
+    step_scoped: Collection[str] = (),
 ) -> dict[str, list[NativeInputConnection]]:
+    """Build native connections; those of ``step_scoped`` inputs don't connect to a step of the subworkflow."""
     input_connections: dict[str, list[NativeInputConnection]] = {}
 
     for key, values in connect.items():
@@ -1620,7 +1634,7 @@ def _build_input_connections(
                     value += "/__NO_INPUT_OUTPUT_NAME__"
                 step_id, output_name = ctx.step_output(value)
                 conn = NativeInputConnection(id=step_id, output_name=output_name)
-                if is_subworkflow and subworkflow_ctx and key in subworkflow_ctx.labels:
+                if is_subworkflow and subworkflow_ctx and key in subworkflow_ctx.labels and key not in step_scoped:
                     conn = NativeInputConnection(
                         id=step_id,
                         output_name=output_name,

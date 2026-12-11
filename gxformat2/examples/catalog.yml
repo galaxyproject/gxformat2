@@ -1596,3 +1596,37 @@
   format: format2
   tests:
     - tests/test_interop_tests.py
+
+- file: format2/synthetic-step-input-scope.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+    - tests/test_schema_rules_catalog.py
+    - tests/test_step_input_scope.py
+
+- file: native/converted-step-input-scope.ga
+  origin: converted
+  format: native
+  description: format2/synthetic-step-input-scope.gxwf.yml converted by gxwf-to-native, unedited.
+  tests:
+    - tests/test_interop_tests.py
+    - tests/test_schema_rules_catalog.py
+    - tests/test_step_input_scope.py
+
+- file: format2/synthetic-step-input-scope-invalid.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+    - tests/test_schema_rules_catalog.py
+
+- file: native/converted-step-input-scope-invalid.ga
+  origin: converted
+  format: native
+  description: >
+    native/converted-step-input-scope.ga with the rename step's sample_name
+    given the ``scope`` ``tool`` by hand.
+  tests:
+    - tests/test_interop_tests.py
+    - tests/test_schema_rules_catalog.py

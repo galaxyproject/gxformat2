@@ -1,0 +1,80 @@
+# Step inputs with scope: step, and the step_inputs.<name> expressions that read them.
+
+# --- Schema validation ---
+
+test_step_input_scope_valid_format2:
+  fixture: synthetic-step-input-scope.gxwf.yml
+  operation: validate_format2
+
+test_step_input_scope_valid_format2_strict:
+  fixture: synthetic-step-input-scope.gxwf.yml
+  operation: validate_format2_strict
+
+test_step_input_scope_valid_native_strict:
+  fixture: converted-step-input-scope.ga
+  operation: validate_native_strict
+
+test_step_input_scope_invalid_rejected_format2:
+  fixture: synthetic-step-input-scope-invalid.gxwf.yml
+  operation: validate_format2
+  expect_error: true
+
+test_step_input_scope_invalid_rejected_native:
+  fixture: converted-step-input-scope-invalid.ga
+  operation: validate_native
+  expect_error: true
+
+# --- Normalization ---
+
+test_step_input_scope_normalized:
+  fixture: synthetic-step-input-scope.gxwf.yml
+  operation: normalized_format2
+  assertions:
+    - path: [steps, {label: rename}, in_, {id: sample_name}, scope]
+      value: step
+    - path: [steps, {label: rename}, in_, {id: input1}, scope]
+      value: null
+
+# --- Format2 -> native ---
+
+test_step_input_scope_to_native:
+  fixture: synthetic-step-input-scope.gxwf.yml
+  operation: to_native
+  assertions:
+    - path: [steps, "4", in_]
+      value: {sample_name: {scope: step}}
+    - path: [steps, "4", input_connections, sample_name, 0, id]
+      value: 1
+    - path: [steps, "5", in_, factor]
+      value: {value_from: "$(self + 1)", scope: step}
+    - path: [steps, "5", in_, offset]
+      value: {default: 1, scope: step}
+    - path: [steps, "6", in_, limit]
+      value: {scope: step}
+    - path: [steps, "6", input_connections, inner_int, 0, input_subworkflow_step_id]
+      value: 0
+    - path: [steps, "6", input_connections, limit, 0, input_subworkflow_step_id]
+      value: null
+
+# --- native -> Format2 ---
+
+test_step_input_scope_to_format2:
+  fixture: converted-step-input-scope.ga
+  operation: to_format2
+  assertions:
+    - path: [steps, {label: rename}, in_, {id: sample_name}, source]
+      value: name
+    - path: [steps, {label: rename}, in_, {id: sample_name}, scope]
+      value: step
+    - path: [steps, {label: rename}, in_, {id: input1}, scope]
+      value: null
+    - path: [steps, {label: value_from}, in_, {id: factor}, valueFrom]
+      value: "$(self + 1)"
+    - path: [steps, {label: value_from}, in_, {id: factor}, scope]
+      value: step
+    - path: [steps, {label: value_from}, in_, {id: offset}, default]
+      value: 1
+    - path: [steps, {label: value_from}, in_, {id: offset}, scope]
+      value: step
+    - path: [steps, {label: subworkflow}, in_, {id: limit}, scope]
+      value: step
