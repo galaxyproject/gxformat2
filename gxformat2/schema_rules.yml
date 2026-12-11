@@ -94,3 +94,12 @@ LoopOutputMethodInvalid:
   tests:
     positive: [synthetic-loop-single-variable.gxwf.yml, converted-loop-cases.ga]
     negative: [synthetic-loop-bad-output-method.gxwf.yml, converted-loop-bad-output-method.ga]
+
+StepInputScopeInvalid:
+  severity: error
+  applies_to: [format2, native]
+  scope: both
+  description: "A step input's `scope` must be `step`."
+  tests:
+    positive: [synthetic-step-input-scope.gxwf.yml, converted-step-input-scope.ga]
+    negative: [synthetic-step-input-scope-invalid.gxwf.yml, converted-step-input-scope-invalid.ga]
