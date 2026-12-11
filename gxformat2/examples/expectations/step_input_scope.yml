@@ -78,3 +78,110 @@ test_step_input_scope_to_format2:
       value: step
     - path: [steps, {label: subworkflow}, in_, {id: limit}, scope]
       value: step
+
+# --- Lint ---
+
+test_lint_step_input_scope_clean_format2:
+  fixture: synthetic-step-input-scope.gxwf.yml
+  operation: lint_format2
+  assertions:
+    - path: [error_count]
+      value: 0
+    - path: [warn_count]
+      value: 0
+
+test_lint_step_input_scope_clean_native:
+  fixture: converted-step-input-scope.ga
+  operation: lint_native
+  assertions:
+    - path: [error_count]
+      value: 0
+    - path: [warn_count]
+      value: 0
+
+# Workflows from before scope: step, whose when reads an unmarked step input as inputs.<name>.
+test_lint_step_input_when_legacy_clean_format2:
+  fixture: synthetic-step-input-when-legacy.gxwf.yml
+  operation: lint_format2
+  assertions:
+    - path: [error_count]
+      value: 0
+    - path: [warn_count]
+      value: 0
+
+test_lint_step_input_when_legacy_clean_native:
+  fixture: converted-step-input-when-legacy.ga
+  operation: lint_native
+  assertions:
+    - path: [error_count]
+      value: 0
+
+test_lint_step_input_scope_format2:
+  fixture: synthetic-lint-step-input-scope.gxwf.yml
+  operation: lint_format2
+  assertions:
+    - path: [error_count]
+      value: 9
+    - path: [errors, 0]
+      value: "Step when_misspelt: when reads step_inputs.limt, but the step has no input 'limt' with scope: step."
+    - path: [errors, 0, linter]
+      value: StepInputReferenceNotFound
+    - path: [errors, 1]
+      value: "Step value_from_not_marked: valueFrom of input 'parameter' reads step_inputs.offset, but input 'offset' has no scope: step."
+    - path: [errors, 1, linter]
+      value: StepInputReferenceNotFound
+    - path: [errors, 2]
+      value: "Step rename_misspelt: rename of output 'out_file1' reads step_inputs.sample_nam, but the step has no input 'sample_nam' with scope: step."
+    - path: [errors, 2, linter]
+      value: StepInputReferenceNotFound
+    - path: [errors, 3]
+      value: "Step value_from_marked_as_input: valueFrom of input 'parameter' reads inputs.offset, but input 'offset' has scope: step; read it as step_inputs.offset."
+    - path: [errors, 3, linter]
+      value: StepInputReferenceNotFound
+    - path: [errors, 4]
+      value: "Step rename_marked_as_input: rename of output 'out_file1' reads inputs.sample_name, but input 'sample_name' has scope: step; read it as step_inputs.sample_name."
+    - path: [errors, 5]
+      value: "Step value_from_unknown_input: valueFrom of input 'inner_int' reads inputs.inner_itn, which is not an input of the subworkflow."
+    - path: [errors, 5, linter]
+      value: StepInputReferenceNotFound
+    - path: [errors, 6]
+      value: "Step name_unknown: input 'inner_itn' is not an input of the subworkflow and has no scope: step."
+    - path: [errors, 6, linter]
+      value: StepInputNotFound
+    - path: [errors, 7]
+      value: "Step name_unknown_value_from: input 'inner_itn' is not an input of the subworkflow and has no scope: step."
+    - path: [errors, 8]
+      value: "Step marked_subworkflow_input: input 'inner_int' has scope: step, but is an input of the subworkflow."
+    - path: [errors, 8, linter]
+      value: StepInputScopeConflict
+
+test_lint_step_input_scope_native:
+  fixture: converted-lint-step-input-scope.ga
+  operation: lint_native
+  assertions:
+    - path: [error_count]
+      value: 9
+    - path: [errors, 0]
+      value: "Step when_misspelt: when reads step_inputs.limt, but the step has no input 'limt' with scope: step."
+    - path: [errors, 0, json_pointer]
+      value: /steps/2/when
+    - path: [errors, 1, json_pointer]
+      value: /steps/3/in/parameter/value_from
+    - path: [errors, 2, json_pointer]
+      value: /steps/4/post_job_actions/RenameDatasetActionout_file1
+    - path: [errors, 3]
+      value: "Step value_from_marked_as_input: value_from of input 'parameter' reads inputs.offset, but input 'offset' has scope: step; read it as step_inputs.offset."
+    - path: [errors, 4, json_pointer]
+      value: /steps/6/post_job_actions/RenameDatasetActionout_file1
+    - path: [errors, 5, json_pointer]
+      value: /steps/7/in/inner_int/value_from
+    - path: [errors, 6, linter]
+      value: StepInputNotFound
+    - path: [errors, 6, json_pointer]
+      value: /steps/8/input_connections/inner_itn
+    - path: [errors, 7, json_pointer]
+      value: /steps/9/in/inner_itn
+    - path: [errors, 8, linter]
+      value: StepInputScopeConflict
+    - path: [errors, 8, json_pointer]
+      value: /steps/10/in/inner_int

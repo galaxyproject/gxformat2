@@ -1,0 +1,49 @@
+class: GalaxyWorkflow
+doc: |
+  Inputs that only a step's when reads, written before scope: step: not marked,
+  and read as inputs.<name>. They stay valid, as does a marked one read that way.
+inputs:
+  n: int
+  go: boolean
+outputs:
+  tool:
+    outputSource: tool/output
+steps:
+  tool:
+    tool_id: gx_int
+    in:
+      parameter: n
+      run_it: go
+    when: $(inputs.run_it)
+  subworkflow:
+    run: &inner
+      class: GalaxyWorkflow
+      inputs:
+        inner_int: int
+      outputs:
+        inner_echoed:
+          outputSource: echo/output
+      steps:
+        echo:
+          tool_id: gx_int
+          in:
+            parameter: inner_int
+    in:
+      inner_int: n
+      run_it: go
+      other: go
+    when: $(inputs.run_it && inputs["other"])
+  editor:
+    run: *inner
+    in:
+      inner_int: n
+      when: go
+    when: $(inputs.when)
+  marked:
+    run: *inner
+    in:
+      inner_int: n
+      run_it:
+        source: go
+        scope: step
+    when: $(inputs.run_it)
