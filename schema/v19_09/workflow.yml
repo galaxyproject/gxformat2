@@ -621,7 +621,9 @@ $graph:
         `true`.  If `false` the step is skipped.  A skipped step
         produces a `null` on each output.
 
-        Expression should be an ecma5.1 expression.
+        Expression should be an ecma5.1 expression.  It reads the inputs of
+        the step's tool or subworkflow as `inputs.<id>`, and the step's inputs
+        with `scope: step` as `step_inputs.<id>`.
 
 - name: Sink
   type: record
@@ -656,6 +658,50 @@ $graph:
       jsonldPredicate:
         _id: "sld:default"
         noLinkCheck: true
+    - name: valueFrom
+      type: string?
+      jsonldPredicate: "cwl:valueFrom"
+      doc: |
+        An expression that computes this input's value, as CWL
+        `WorkflowStepInput.valueFrom`.  It is evaluated after the value is
+        taken from `source` or `default`, with `self` set to that value (null
+        if there is neither), `inputs` to the inputs of the step's tool or
+        subworkflow and `step_inputs` to the step's inputs with `scope: step`,
+        all before any `valueFrom` is evaluated, so one input's `valueFrom`
+        does not see another's result.  Its result replaces the input's value,
+        and the step's `when` is evaluated on the values after `valueFrom`.
+
+        Galaxy applies further checks when it saves the workflow: it accepts
+        `valueFrom` only on tool and subworkflow steps, and only on parameter
+        inputs, not on data or collection inputs or on parameters inside a
+        conditional, repeat or section.
+    - name: scope
+      type: WorkflowStepInputScope?
+      pydantic:type: 'Literal["step"] | None'
+      jsonldPredicate:
+        _id: "gxformat2:scope"
+        _type: "@vocab"
+      doc: |
+        Set to `step` for an input that is for the step itself and not for its
+        tool or subworkflow, which does not get the value.  The step's
+        expressions (`when`, the `valueFrom` of an input, the `rename` of an
+        output) read it as `step_inputs.<id>`.  An input without a `scope` is
+        an input of the tool or subworkflow, read as `inputs.<id>`.
+
+        A `scope: step` input may not have the id of an input of the tool or
+        subworkflow.  This is a Galaxy extension: CWL allows inputs the
+        process does not have without marking them, and its expressions read
+        them from `inputs`.  So did Galaxy's `when` before `scope` existed:
+        in a `when`, `inputs.<id>` still reads such an input, marked or not.
+
+- name: WorkflowStepInputScope
+  type: enum
+  docParent: "#WorkflowStepInput"
+  symbols:
+    - step
+  doc:
+    - "What a step input is for, if not for the step's tool or subworkflow."
+    - "step: the step itself; only its expressions read the input."
 
 - type: record
   name: Report

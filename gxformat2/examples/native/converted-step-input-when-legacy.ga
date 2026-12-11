@@ -1,0 +1,385 @@
+{
+    "name": "Workflow",
+    "a_galaxy_workflow": "true",
+    "format-version": "0.1",
+    "annotation": "Inputs that only a step's when reads, written before scope: step: not marked,\nand read as inputs.<name>. They stay valid, as does a marked one read that way.\n",
+    "tags": [],
+    "uuid": "ab44b5f4-a24d-4dc1-a30e-b17fb072ccb2",
+    "comments": [],
+    "steps": {
+        "0": {
+            "id": 0,
+            "name": "n",
+            "type": "parameter_input",
+            "label": "n",
+            "annotation": "",
+            "tool_state": "{\"name\": \"n\", \"parameter_type\": \"integer\"}",
+            "position": {
+                "top": 0,
+                "left": 0
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "n",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "1": {
+            "id": 1,
+            "name": "go",
+            "type": "parameter_input",
+            "label": "go",
+            "annotation": "",
+            "tool_state": "{\"name\": \"go\", \"parameter_type\": \"boolean\"}",
+            "position": {
+                "top": 10,
+                "left": 10
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "go",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "2": {
+            "id": 2,
+            "name": "gx_int",
+            "type": "tool",
+            "label": "tool",
+            "annotation": "",
+            "when": "$(inputs.run_it)",
+            "tool_state": "{\"__page__\": 0}",
+            "tool_id": "gx_int",
+            "position": {
+                "top": 20,
+                "left": 20
+            },
+            "input_connections": {
+                "parameter": [
+                    {
+                        "id": 0,
+                        "output_name": "output"
+                    }
+                ],
+                "run_it": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+                {
+                    "label": "tool",
+                    "output_name": "output"
+                }
+            ],
+            "post_job_actions": {}
+        },
+        "3": {
+            "id": 3,
+            "type": "subworkflow",
+            "label": "subworkflow",
+            "annotation": "",
+            "when": "$(inputs.run_it && inputs[\"other\"])",
+            "tool_state": "{}",
+            "position": {
+                "top": 30,
+                "left": 30
+            },
+            "input_connections": {
+                "inner_int": [
+                    {
+                        "id": 0,
+                        "output_name": "output",
+                        "input_subworkflow_step_id": 0
+                    }
+                ],
+                "run_it": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ],
+                "other": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {},
+            "subworkflow": {
+                "name": "Workflow",
+                "a_galaxy_workflow": "true",
+                "format-version": "0.1",
+                "annotation": "",
+                "tags": [],
+                "uuid": "2722dad5-69d8-48fc-b171-9fd15de32313",
+                "comments": [],
+                "steps": {
+                    "0": {
+                        "id": 0,
+                        "name": "inner_int",
+                        "type": "parameter_input",
+                        "label": "inner_int",
+                        "annotation": "",
+                        "tool_state": "{\"name\": \"inner_int\", \"parameter_type\": \"integer\"}",
+                        "position": {
+                            "top": 0,
+                            "left": 0
+                        },
+                        "input_connections": {},
+                        "inputs": [
+                            {
+                                "name": "inner_int",
+                                "description": ""
+                            }
+                        ],
+                        "outputs": [],
+                        "workflow_outputs": [],
+                        "post_job_actions": {}
+                    },
+                    "1": {
+                        "id": 1,
+                        "name": "gx_int",
+                        "type": "tool",
+                        "label": "echo",
+                        "annotation": "",
+                        "tool_state": "{\"__page__\": 0}",
+                        "tool_id": "gx_int",
+                        "position": {
+                            "top": 10,
+                            "left": 10
+                        },
+                        "input_connections": {
+                            "parameter": [
+                                {
+                                    "id": 0,
+                                    "output_name": "output"
+                                }
+                            ]
+                        },
+                        "inputs": [],
+                        "outputs": [],
+                        "workflow_outputs": [
+                            {
+                                "label": "inner_echoed",
+                                "output_name": "output"
+                            }
+                        ],
+                        "post_job_actions": {}
+                    }
+                }
+            }
+        },
+        "4": {
+            "id": 4,
+            "type": "subworkflow",
+            "label": "editor",
+            "annotation": "",
+            "when": "$(inputs.when)",
+            "tool_state": "{}",
+            "position": {
+                "top": 40,
+                "left": 40
+            },
+            "input_connections": {
+                "inner_int": [
+                    {
+                        "id": 0,
+                        "output_name": "output",
+                        "input_subworkflow_step_id": 0
+                    }
+                ],
+                "when": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {},
+            "subworkflow": {
+                "name": "Workflow",
+                "a_galaxy_workflow": "true",
+                "format-version": "0.1",
+                "annotation": "",
+                "tags": [],
+                "uuid": "61f8f84e-14ca-41d6-9eb7-374700c826d6",
+                "comments": [],
+                "steps": {
+                    "0": {
+                        "id": 0,
+                        "name": "inner_int",
+                        "type": "parameter_input",
+                        "label": "inner_int",
+                        "annotation": "",
+                        "tool_state": "{\"name\": \"inner_int\", \"parameter_type\": \"integer\"}",
+                        "position": {
+                            "top": 0,
+                            "left": 0
+                        },
+                        "input_connections": {},
+                        "inputs": [
+                            {
+                                "name": "inner_int",
+                                "description": ""
+                            }
+                        ],
+                        "outputs": [],
+                        "workflow_outputs": [],
+                        "post_job_actions": {}
+                    },
+                    "1": {
+                        "id": 1,
+                        "name": "gx_int",
+                        "type": "tool",
+                        "label": "echo",
+                        "annotation": "",
+                        "tool_state": "{\"__page__\": 0}",
+                        "tool_id": "gx_int",
+                        "position": {
+                            "top": 10,
+                            "left": 10
+                        },
+                        "input_connections": {
+                            "parameter": [
+                                {
+                                    "id": 0,
+                                    "output_name": "output"
+                                }
+                            ]
+                        },
+                        "inputs": [],
+                        "outputs": [],
+                        "workflow_outputs": [
+                            {
+                                "label": "inner_echoed",
+                                "output_name": "output"
+                            }
+                        ],
+                        "post_job_actions": {}
+                    }
+                }
+            }
+        },
+        "5": {
+            "id": 5,
+            "type": "subworkflow",
+            "label": "marked",
+            "annotation": "",
+            "when": "$(inputs.run_it)",
+            "tool_state": "{}",
+            "position": {
+                "top": 50,
+                "left": 50
+            },
+            "input_connections": {
+                "inner_int": [
+                    {
+                        "id": 0,
+                        "output_name": "output",
+                        "input_subworkflow_step_id": 0
+                    }
+                ],
+                "run_it": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {},
+            "subworkflow": {
+                "name": "Workflow",
+                "a_galaxy_workflow": "true",
+                "format-version": "0.1",
+                "annotation": "",
+                "tags": [],
+                "uuid": "d2ca8a92-1d29-4e60-a017-d9aa6f377f39",
+                "comments": [],
+                "steps": {
+                    "0": {
+                        "id": 0,
+                        "name": "inner_int",
+                        "type": "parameter_input",
+                        "label": "inner_int",
+                        "annotation": "",
+                        "tool_state": "{\"name\": \"inner_int\", \"parameter_type\": \"integer\"}",
+                        "position": {
+                            "top": 0,
+                            "left": 0
+                        },
+                        "input_connections": {},
+                        "inputs": [
+                            {
+                                "name": "inner_int",
+                                "description": ""
+                            }
+                        ],
+                        "outputs": [],
+                        "workflow_outputs": [],
+                        "post_job_actions": {}
+                    },
+                    "1": {
+                        "id": 1,
+                        "name": "gx_int",
+                        "type": "tool",
+                        "label": "echo",
+                        "annotation": "",
+                        "tool_state": "{\"__page__\": 0}",
+                        "tool_id": "gx_int",
+                        "position": {
+                            "top": 10,
+                            "left": 10
+                        },
+                        "input_connections": {
+                            "parameter": [
+                                {
+                                    "id": 0,
+                                    "output_name": "output"
+                                }
+                            ]
+                        },
+                        "inputs": [],
+                        "outputs": [],
+                        "workflow_outputs": [
+                            {
+                                "label": "inner_echoed",
+                                "output_name": "output"
+                            }
+                        ],
+                        "post_job_actions": {}
+                    }
+                }
+            },
+            "in": {
+                "run_it": {
+                    "scope": "step"
+                }
+            }
+        }
+    }
+}

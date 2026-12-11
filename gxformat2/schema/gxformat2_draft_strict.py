@@ -514,7 +514,7 @@ to representing `state` this way is defining inputs with default values."""
     type_: None | WorkflowStepType = Field(default=None, alias="type", description="Workflow step module's type (defaults to 'tool').")
     run: GalaxyWorkflow | str | dict[str, Any] | None = Field(default=None, description="Specifies a subworkflow to run. May be an inline workflow definition, a URL string, or an @import reference dict.")
     runtime_inputs: None | list[str] = Field(default=None)
-    when: None | str = Field(default=None, description="If defined, only run the step when the expression evaluates to `true`.  If `false` the step is skipped.  A skipped step produces a `null` on each output.  Expression should be an ecma5.1 expression.")
+    when: None | str = Field(default=None, description="If defined, only run the step when the expression evaluates to `true`.  If `false` the step is skipped.  A skipped step produces a `null` on each output.  Expression should be an ecma5.1 expression...")
 
 class Sink(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
@@ -527,6 +527,8 @@ class WorkflowStepInput(Identified, Sink, Labeled):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     default: None | Any = Field(default=None, description="The default value for this parameter to use if either there is no `source` field, or the value produced by the `source` is `null`.  The default must be applied prior to scattering or evaluating `va...")
+    valueFrom: None | str = Field(default=None, description="An expression that computes this input's value, as CWL `WorkflowStepInput.valueFrom`.  It is evaluated after the value is taken from `source` or `default`, with `self` set to that value (null if th...")
+    scope: Literal["step"] | None = Field(default=None, description="Set to `step` for an input that is for the step itself and not for its tool or subworkflow, which does not get the value.  The step's expressions (`when`, the `valueFrom` of an input, the `rename` ...")
 
 class Report(BaseModel):
     """Definition of an invocation report for this workflow. Currently the only

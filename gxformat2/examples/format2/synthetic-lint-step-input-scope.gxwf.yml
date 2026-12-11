@@ -1,0 +1,70 @@
+class: GalaxyWorkflow
+doc: |
+  One mistake per step with step inputs: what step_inputs and inputs read in an
+  expression, and the names in a step's in block.
+inputs:
+  reads: data
+  n: int
+outputs:
+  out:
+    outputSource: when_misspelt/output
+steps:
+  when_misspelt:
+    tool_id: gx_int
+    in:
+      parameter: n
+      limit: {source: n, scope: step}
+    when: $(inputs.parameter < step_inputs.limt)
+  value_from_not_marked:
+    tool_id: gx_int
+    in:
+      parameter: {source: n, valueFrom: "$(self + step_inputs['offset'])"}
+      offset: n
+  rename_misspelt:
+    tool_id: cat1
+    in:
+      input1: reads
+      sample_name: {source: n, scope: step}
+    out:
+      out_file1:
+        rename: "$(step_inputs.sample_nam)_processed"
+  value_from_marked_as_input:
+    tool_id: gx_int
+    in:
+      parameter: {source: n, valueFrom: $(self + inputs.offset)}
+      offset: {source: n, scope: step}
+  rename_marked_as_input:
+    tool_id: cat1
+    in:
+      input1: reads
+      sample_name: {source: n, scope: step}
+    out:
+      out_file1:
+        rename: "$(inputs.sample_name)_processed"
+  value_from_unknown_input:
+    run: &inner
+      class: GalaxyWorkflow
+      inputs:
+        inner_int: int
+      outputs:
+        inner_echoed:
+          outputSource: echo/output
+      steps:
+        echo:
+          tool_id: gx_int
+          in:
+            parameter: inner_int
+    in:
+      inner_int: {source: n, valueFrom: $(inputs.inner_itn)}
+  name_unknown:
+    run: *inner
+    in:
+      inner_itn: n
+  name_unknown_value_from:
+    run: *inner
+    in:
+      inner_itn: {valueFrom: $(1)}
+  marked_subworkflow_input:
+    run: *inner
+    in:
+      inner_int: {source: n, scope: step}

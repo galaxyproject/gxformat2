@@ -588,13 +588,60 @@ $graph:
         are typically null.
     - name: in
       type: Any?
-      pydantic:type: "dict[str, Any] | None"
+      pydantic:type: "dict[str, NativeStepInputSetting] | None"
       jsonldPredicate:
         _id: "gxnative:NativeStep/in"
         noLinkCheck: true
       doc: |
-        Default values for step inputs. Keys are parameter names, values
-        are objects with a ``default`` key.
+        Default values and expressions for step inputs. Keys are parameter
+        names, values are NativeStepInputSetting objects with a ``default``,
+        a ``value_from``, a ``scope`` or several of them.
+
+- name: NativeStepInputSetting
+  type: record
+  docParent: "#NativeStep"
+  doc: |
+    A step input's entry in the step's ``in`` map. Connections to the input
+    are in ``input_connections``, not here.
+  fields:
+    - name: default
+      type: Any?
+      # Step-agnostic terms, so that other records with these field names
+      # (the loop branch's NativeLoopInput) can share them.
+      jsonldPredicate:
+        _id: "gxnative:default"
+        noLinkCheck: true
+      doc: |
+        Value used for the input when it has no connection, or its
+        connection gives null.
+    - name: value_from
+      type: string?
+      jsonldPredicate: "gxnative:value_from"
+      doc: |
+        Expression that computes the input's value, the Format 2
+        ``valueFrom``: ``self`` is the value from the connection or
+        ``default``, ``inputs`` the inputs of the step's tool or subworkflow
+        and ``step_inputs`` those with ``scope`` ``step``, all before any
+        ``value_from``.
+    - name: scope
+      type: NativeStepInputScope?
+      pydantic:type: 'Literal["step"] | None'
+      jsonldPredicate:
+        _id: "gxnative:scope"
+        _type: "@vocab"
+      doc: |
+        ``step`` for an input that is for the step itself and not for its tool
+        or subworkflow, the Format 2 ``scope``. The step's expressions read it
+        as ``step_inputs.<name>``.
+
+- name: NativeStepInputScope
+  type: enum
+  docParent: "#NativeStepInputSetting"
+  symbols:
+    - step
+  doc:
+    - "What a step input is for, if not for the step's tool or subworkflow."
+    - "step: the step itself; only its expressions read the input."
 
 - name: NativeReport
   type: record

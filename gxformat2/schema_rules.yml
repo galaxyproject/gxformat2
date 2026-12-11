@@ -85,3 +85,12 @@ SchemaStrictExtraField:
   tests:
     positive: [synthetic-basic.gxwf.yml, real-unicycler-assembly.ga]
     negative: [synthetic-extra-field.gxwf.yml, synthetic-extra-field-output.gxwf.yml, synthetic-extra-field.ga]
+
+StepInputScopeInvalid:
+  severity: error
+  applies_to: [format2, native]
+  scope: both
+  description: "A step input's `scope` must be `step`."
+  tests:
+    positive: [synthetic-step-input-scope.gxwf.yml, converted-step-input-scope.ga]
+    negative: [synthetic-step-input-scope-invalid.gxwf.yml, converted-step-input-scope-invalid.ga]

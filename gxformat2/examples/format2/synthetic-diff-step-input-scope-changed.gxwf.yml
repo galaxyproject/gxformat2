@@ -1,0 +1,61 @@
+class: GalaxyWorkflow
+doc: |
+  synthetic-step-input-scope.gxwf.yml with rename's sample_name no longer marked
+  scope: step, for the workflow diff.
+inputs:
+  reads: data
+  name: text
+  n: int
+  factor: int
+outputs:
+  renamed:
+    outputSource: rename/out_file1
+  computed:
+    outputSource: value_from/output
+  subworkflow:
+    outputSource: subworkflow/inner_echoed
+steps:
+  rename:
+    tool_id: cat1
+    in:
+      input1: reads
+      sample_name:
+        source: name
+    out:
+      out_file1:
+        rename: "$(step_inputs.sample_name)_processed"
+  value_from:
+    tool_id: gx_int
+    in:
+      parameter:
+        source: n
+        valueFrom: $(self * step_inputs.factor + step_inputs["offset"])
+      factor:
+        source: factor
+        valueFrom: $(self + 1)
+        scope: step
+      offset:
+        default: 1
+        scope: step
+  subworkflow:
+    run:
+      class: GalaxyWorkflow
+      inputs:
+        inner_int: int
+      outputs:
+        inner_echoed:
+          outputSource: limit/output
+      steps:
+        # Named like the outer step's limit, which must not connect to it.
+        limit:
+          tool_id: gx_int
+          in:
+            parameter: inner_int
+    in:
+      inner_int:
+        source: n
+        valueFrom: $(inputs.inner_int + step_inputs.limit)
+      limit:
+        source: factor
+        scope: step
+    when: $(inputs.inner_int < step_inputs.limit)

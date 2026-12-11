@@ -1,0 +1,304 @@
+{
+    "name": "Workflow",
+    "a_galaxy_workflow": "true",
+    "format-version": "0.1",
+    "annotation": "Step inputs with scope: step, which the step's expressions read as\nstep_inputs.<name> and its tool or subworkflow does not get: in the rename of\nan output, in a tool input's valueFrom, with a valueFrom of their own, and in\nthe when of a subworkflow step.\n",
+    "tags": [],
+    "uuid": "7dbf58b1-3bf5-4b69-8f35-91c861ddeef0",
+    "comments": [],
+    "steps": {
+        "0": {
+            "id": 0,
+            "name": "reads",
+            "type": "data_input",
+            "label": "reads",
+            "annotation": "",
+            "tool_state": "{\"name\": \"reads\"}",
+            "position": {
+                "top": 0,
+                "left": 0
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "reads",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "1": {
+            "id": 1,
+            "name": "name",
+            "type": "parameter_input",
+            "label": "name",
+            "annotation": "",
+            "tool_state": "{\"name\": \"name\", \"parameter_type\": \"text\"}",
+            "position": {
+                "top": 10,
+                "left": 10
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "name",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "2": {
+            "id": 2,
+            "name": "n",
+            "type": "parameter_input",
+            "label": "n",
+            "annotation": "",
+            "tool_state": "{\"name\": \"n\", \"parameter_type\": \"integer\"}",
+            "position": {
+                "top": 20,
+                "left": 20
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "n",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "3": {
+            "id": 3,
+            "name": "factor",
+            "type": "parameter_input",
+            "label": "factor",
+            "annotation": "",
+            "tool_state": "{\"name\": \"factor\", \"parameter_type\": \"integer\"}",
+            "position": {
+                "top": 30,
+                "left": 30
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "factor",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "4": {
+            "id": 4,
+            "name": "cat1",
+            "type": "tool",
+            "label": "rename",
+            "annotation": "",
+            "tool_state": "{\"__page__\": 0}",
+            "tool_id": "cat1",
+            "position": {
+                "top": 40,
+                "left": 40
+            },
+            "input_connections": {
+                "input1": [
+                    {
+                        "id": 0,
+                        "output_name": "output"
+                    }
+                ],
+                "sample_name": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+                {
+                    "label": "renamed",
+                    "output_name": "out_file1"
+                }
+            ],
+            "post_job_actions": {
+                "RenameDatasetActionout_file1": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "out_file1",
+                    "action_arguments": {
+                        "newname": "$(step_inputs.sample_name)_processed"
+                    }
+                }
+            },
+            "in": {
+                "sample_name": {
+                    "scope": "step"
+                }
+            }
+        },
+        "5": {
+            "id": 5,
+            "name": "gx_int",
+            "type": "tool",
+            "label": "value_from",
+            "annotation": "",
+            "tool_state": "{\"__page__\": 0}",
+            "tool_id": "gx_int",
+            "position": {
+                "top": 50,
+                "left": 50
+            },
+            "input_connections": {
+                "parameter": [
+                    {
+                        "id": 2,
+                        "output_name": "output"
+                    }
+                ],
+                "factor": [
+                    {
+                        "id": 3,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+                {
+                    "label": "computed",
+                    "output_name": "output"
+                }
+            ],
+            "post_job_actions": {},
+            "in": {
+                "parameter": {
+                    "value_from": "$(self * step_inputs.factor + step_inputs[\"offset\"])"
+                },
+                "factor": {
+                    "value_from": "$(self + 1)",
+                    "scope": "step"
+                },
+                "offset": {
+                    "default": 1,
+                    "scope": "step"
+                }
+            }
+        },
+        "6": {
+            "id": 6,
+            "type": "subworkflow",
+            "label": "subworkflow",
+            "annotation": "",
+            "when": "$(inputs.inner_int < step_inputs.limit)",
+            "tool_state": "{}",
+            "position": {
+                "top": 60,
+                "left": 60
+            },
+            "input_connections": {
+                "inner_int": [
+                    {
+                        "id": 2,
+                        "output_name": "output",
+                        "input_subworkflow_step_id": 0
+                    }
+                ],
+                "limit": [
+                    {
+                        "id": 3,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+                {
+                    "label": "subworkflow",
+                    "output_name": "inner_echoed"
+                }
+            ],
+            "post_job_actions": {},
+            "subworkflow": {
+                "name": "Workflow",
+                "a_galaxy_workflow": "true",
+                "format-version": "0.1",
+                "annotation": "",
+                "tags": [],
+                "uuid": "55ecd196-ceb4-41c5-9f19-f48f1b3fb6a6",
+                "comments": [],
+                "steps": {
+                    "0": {
+                        "id": 0,
+                        "name": "inner_int",
+                        "type": "parameter_input",
+                        "label": "inner_int",
+                        "annotation": "",
+                        "tool_state": "{\"name\": \"inner_int\", \"parameter_type\": \"integer\"}",
+                        "position": {
+                            "top": 0,
+                            "left": 0
+                        },
+                        "input_connections": {},
+                        "inputs": [
+                            {
+                                "name": "inner_int",
+                                "description": ""
+                            }
+                        ],
+                        "outputs": [],
+                        "workflow_outputs": [],
+                        "post_job_actions": {}
+                    },
+                    "1": {
+                        "id": 1,
+                        "name": "gx_int",
+                        "type": "tool",
+                        "label": "limit",
+                        "annotation": "",
+                        "tool_state": "{\"__page__\": 0}",
+                        "tool_id": "gx_int",
+                        "position": {
+                            "top": 10,
+                            "left": 10
+                        },
+                        "input_connections": {
+                            "parameter": [
+                                {
+                                    "id": 0,
+                                    "output_name": "output"
+                                }
+                            ]
+                        },
+                        "inputs": [],
+                        "outputs": [],
+                        "workflow_outputs": [
+                            {
+                                "label": "inner_echoed",
+                                "output_name": "output"
+                            }
+                        ],
+                        "post_job_actions": {}
+                    }
+                }
+            },
+            "in": {
+                "inner_int": {
+                    "value_from": "$(inputs.inner_int + step_inputs.limit)"
+                },
+                "limit": {
+                    "scope": "step"
+                }
+            }
+        }
+    }
+}
