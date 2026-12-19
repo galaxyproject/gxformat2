@@ -792,6 +792,16 @@ are typically null.</p>
 <div class="col-xs-12 col-lg-6 description-col"><p>Default values for step inputs. Keys are parameter names, values
 are objects with a <code>default</code> key.</p>
 </div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>loop</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#NativeLoop">NativeLoop</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Run the subworkflow of this step repeatedly, until <code>when</code> is false.
+Only valid on a <code>subworkflow</code> step that also has a <code>when</code>. Written
+by Galaxy for workflow loops (a beta feature); the Format 2 <code>loop</code>
+and <code>outputMethod</code> step fields convert to this.</p>
+</div>
 </div></div><h3 id="NativeStepInput" class="section">NativeStepInput <a href="#NativeStepInput">&sect;</a></h3><p>Describes an input parameter on a step. This is metadata about the input,
 not the connection wiring (which is in <code>input_connections</code>).</p>
 <h3>Fields</h3>
@@ -944,7 +954,82 @@ this field.</p>
 <code>{&quot;tags&quot;: &quot;name:tag&quot;}</code>. Empty object <code>{}</code> for actions
 without arguments.</p>
 </div>
-</div></div><h3 id="StepPosition" class="section">StepPosition <a href="#StepPosition">&sect;</a></h3><p>This field specifies the location of the step's node when rendered in the workflow editor.</p>
+</div></div><h3 id="NativeLoop" class="section">NativeLoop <a href="#NativeLoop">&sect;</a></h3><p>The loop of a subworkflow step. Each entry of <code>inputs</code> is keyed by a
+subworkflow input label; inputs without an entry keep the value they had
+in the first iteration.</p>
+<h3>Fields</h3>
+<div class="responsive-table">
+<div class="row responsive-table-header">
+<div class="col-xs-3 col-lg-2">field</div>
+<div class="col-xs-2 col-lg-1">required</div>
+<div class="col-xs-7 col-lg-3">type</div>
+<div class="col-xs-12 col-lg-6 description-header">description</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>inputs</code></div>
+<div class="col-xs-2 col-lg-1">required</div>
+<div class="col-xs-7 col-lg-3"><code>dict[str, <a href="#NativeLoopInput">NativeLoopInput</a>]</code></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Loop rules keyed by subworkflow input label.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>output_method</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#NativeLoopOutputMethod">NativeLoopOutputMethod</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p><code>last_iteration</code> (the default) or <code>all_iterations</code>.</p>
+</div>
+</div></div><h4 id="NativeLoopOutputMethod" class="section">NativeLoopOutputMethod <a href="#NativeLoopOutputMethod">&sect;</a></h4><p>The outputs of a loop step.</p>
+<h3>Symbols</h3><table class="table table-striped"><tr><th>symbol</th><th>description</th></tr><tr><td><code>last_iteration</code></td><td> the outputs of the last iteration that ran.</td></tr><tr><td><code>all_iterations</code></td><td> each output as a list collection over all iterations, in iteration order.</td></tr></table><h4 id="NativeLoopInput" class="section">NativeLoopInput <a href="#NativeLoopInput">&sect;</a></h4><p>How one input of a loop step gets its value for the next iteration: the
+value of <code>output_source</code> (null without one), picked by <code>pick_value</code>
+for a list of outputs, then <code>default</code> if that value is null or skipped,
+then <code>value_from</code>. At least one of <code>output_source</code>, <code>default</code> and
+<code>value_from</code> is required.</p>
+<h3>Fields</h3>
+<div class="responsive-table">
+<div class="row responsive-table-header">
+<div class="col-xs-3 col-lg-2">field</div>
+<div class="col-xs-2 col-lg-1">required</div>
+<div class="col-xs-7 col-lg-3">type</div>
+<div class="col-xs-12 col-lg-6 description-header">description</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>output_source</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a> | array&lt;<a href="#PrimitiveType">string</a>&gt;</div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Label of the subworkflow output fed back into this input, or a list
+of two or more labels with a <code>pick_value</code>.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>link_merge</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#NativeLoopLinkMerge">NativeLoopLinkMerge</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>How the values of a list <code>output_source</code> are merged.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>pick_value</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#NativeLoopPickValue">NativeLoopPickValue</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>How one value is picked from the values of a list <code>output_source</code>.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>default</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#Any">Any</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Value used when the fed-back value is null or skipped.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>value_from</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Expression that computes the value for the next iteration.</p>
+</div>
+</div></div><h5 id="NativeLoopPickValue" class="section">NativeLoopPickValue <a href="#NativeLoopPickValue">&sect;</a></h5><p>How one value is picked from the values of a list <code>output_source</code>.</p>
+<h3>Symbols</h3><table class="table table-striped"><tr><th>symbol</th><th>description</th></tr><tr><td><code>first_non_null</code></td><td> the first value that is not null.</td></tr><tr><td><code>the_only_non_null</code></td><td> the only value that is not null.</td></tr><tr><td><code>all_non_null</code></td><td> the list of the values that are not null. Galaxy refuses it when saving a workflow.</td></tr></table><h5 id="NativeLoopLinkMerge" class="section">NativeLoopLinkMerge <a href="#NativeLoopLinkMerge">&sect;</a></h5><p>How the values of a list <code>output_source</code> are merged.</p>
+<h3>Symbols</h3><table class="table table-striped"><tr><th>symbol</th><th>description</th></tr><tr><td><code>merge_nested</code></td><td> a list with one element per output, the default.</td></tr><tr><td><code>merge_flattened</code></td><td> the values concatenated into one list. Galaxy refuses it when saving a workflow.</td></tr></table><h3 id="StepPosition" class="section">StepPosition <a href="#StepPosition">&sect;</a></h3><p>This field specifies the location of the step's node when rendered in the workflow editor.</p>
 <h3>Fields</h3>
 <div class="responsive-table">
 <div class="row responsive-table-header">

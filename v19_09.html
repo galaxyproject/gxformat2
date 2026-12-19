@@ -1447,7 +1447,43 @@ a URL string, or an @import reference dict.</p>
 <div class="col-xs-12 col-lg-6 description-col"><p>If defined, only run the step when the expression evaluates to
 <code>true</code>.  If <code>false</code> the step is skipped.  A skipped step
 produces a <code>null</code> on each output.</p>
+<p>On a step with a <code>loop</code>, <code>when</code> is required and is evaluated before
+every iteration, including the first, on the inputs of the iteration
+about to run: the loop stops as soon as it evaluates to <code>false</code>.  If it
+is <code>false</code> before the first iteration the step is skipped.</p>
 <p>Expression should be an ecma5.1 expression.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>loop</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3">array&lt;<a href="#LoopInput">LoopInput</a>&gt; | <br><a href='#map'>map</a>&lt;<code>id</code>,&nbsp;<code>outputSource</code> | <a href="#LoopInput">LoopInput</a>&gt</div>
+<div class="col-xs-12 col-lg-6 description-col"><p>Run the subworkflow of this step repeatedly, as the <code>loop</code> of a
+<code>LoopWorkflowStep</code> in CWL v1.3 (a draft at the time of writing).  Only
+a step that runs a subworkflow may have a <code>loop</code>, and it must also
+have a <code>when</code>.</p>
+<p>The first iteration takes the step inputs given in <code>in</code>.  Each entry
+of <code>loop</code> names a step input (its <code>id</code>) and says where that input
+takes its value from in the next iteration; every other input keeps
+the value it had in the first iteration.  The shorthand
+<code>input_id: output_label</code> is the same as
+<code>input_id: {outputSource: output_label}</code>.</p>
+<p>Galaxy's support for loops is in beta and must be enabled on the
+Galaxy server.  Galaxy does not support a loop on a tool step, the
+<code>pickValue</code> method <code>all_non_null</code>, the <code>linkMerge</code> method
+<code>merge_flattened</code>, nor a list <code>outputSource</code> without <code>pickValue</code>.
+Galaxy applies further checks of its own when it saves the
+workflow.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>outputMethod</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#LoopOutputMethod">LoopOutputMethod</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>What the outputs of a step with a <code>loop</code> are: those of the last
+iteration (<code>last_iteration</code>, used when not specified) or a list of
+each output over all iterations (<code>all_iterations</code>).  Only valid on a
+step with a <code>loop</code>.</p>
 </div>
 </div></div><h3 id="WorkflowStepInput" class="section">WorkflowStepInput <a href="#WorkflowStepInput">&sect;</a></h3><p>TODO:</p>
 <h3>Fields</h3>
@@ -1488,7 +1524,76 @@ the underlying step parameter.</p>
 <code>source</code> field, or the value produced by the <code>source</code> is <code>null</code>.  The
 default must be applied prior to scattering or evaluating <code>valueFrom</code>.</p>
 </div>
-</div></div><h3 id="WorkflowStepOutput" class="section">WorkflowStepOutput <a href="#WorkflowStepOutput">&sect;</a></h3><p>Associate an output parameter of the underlying process with a workflow
+</div></div><h3 id="LoopOutputMethod" class="section">LoopOutputMethod <a href="#LoopOutputMethod">&sect;</a></h3><p>The outputs of a step with a <code>loop</code>, as CWL v1.3 <code>LoopOutputMethod</code>.</p>
+<h3>Symbols</h3><table class="table table-striped"><tr><th>symbol</th><th>description</th></tr><tr><td><code>last_iteration</code></td><td> each output is that output of the last iteration that ran. If no iteration ran, the outputs are those of a skipped step.</td></tr><tr><td><code>all_iterations</code></td><td> each output is a list of that output in every iteration, in iteration order; the list is empty if no iteration ran. In Galaxy, a list collection whose element identifiers are the iteration numbers.</td></tr></table><h3 id="LoopInput" class="section">LoopInput <a href="#LoopInput">&sect;</a></h3><p>Where one input of a step with a <code>loop</code> takes its value from in the next
+iteration, as CWL v1.3 <code>LoopInput</code>.  The <code>id</code> is the id of the step input
+(in <code>in</code>), which is the label of a subworkflow input.</p>
+<p>The value is computed after each iteration, in this order: the value of
+<code>outputSource</code> (null without one); with a list <code>outputSource</code>, the value
+<code>pickValue</code> picks; <code>default</code> if that value is null or the output was
+skipped; then <code>valueFrom</code>.  At least one of <code>outputSource</code>, <code>default</code> and
+<code>valueFrom</code> is required.</p>
+<h3>Fields</h3>
+<div class="responsive-table">
+<div class="row responsive-table-header">
+<div class="col-xs-3 col-lg-2">field</div>
+<div class="col-xs-2 col-lg-1">required</div>
+<div class="col-xs-7 col-lg-3">type</div>
+<div class="col-xs-12 col-lg-6 description-header">description</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>id</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>The unique identifier for this object.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>outputSource</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a> | array&lt;<a href="#PrimitiveType">string</a>&gt;</div>
+<div class="col-xs-12 col-lg-6 description-col"><p>The label of the subworkflow output whose value of the iteration that
+just ran this input takes, or a list of two or more labels with a
+<code>pickValue</code>.  Labels name outputs of the subworkflow this step runs,
+not steps of the enclosing workflow.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>linkMerge</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#LinkMergeMethod">LinkMergeMethod</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>How the values of a list <code>outputSource</code> are merged before <code>pickValue</code>
+picks one; only <code>merge_nested</code> (the default) is supported by Galaxy.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>pickValue</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#PickValueMethod">PickValueMethod</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>How one value is picked from the values of a list <code>outputSource</code>,
+which needs <code>first_non_null</code> or <code>the_only_non_null</code> in Galaxy.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>default</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#Any">Any</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>The value used if there is no <code>outputSource</code>, or if its value is null
+or the output was skipped.  Applied before <code>valueFrom</code>.  Galaxy accepts
+a default only for a parameter input of the subworkflow.</p>
+</div>
+</div>
+<div class="row responsive-table-row">
+<div class="col-xs-3 col-lg-2"><code>valueFrom</code></div>
+<div class="col-xs-2 col-lg-1">optional</div>
+<div class="col-xs-7 col-lg-3"><a href="#PrimitiveType">string</a></div>
+<div class="col-xs-12 col-lg-6 description-col"><p>An expression that computes the value for the next iteration.  <code>self</code>
+is the value computed so far and <code>inputs</code> the inputs of the iteration
+that just ran.</p>
+</div>
+</div></div><h4 id="PickValueMethod" class="section">PickValueMethod <a href="#PickValueMethod">&sect;</a></h4><p>How one value is picked from the values of several sources, as CWL v1.3 <code>PickValueMethod</code>.</p>
+<h3>Symbols</h3><table class="table table-striped"><tr><th>symbol</th><th>description</th></tr><tr><td><code>first_non_null</code></td><td> the first value that is not null; fails if every value is null.</td></tr><tr><td><code>the_only_non_null</code></td><td> the only value that is not null; fails if every value is null or more than one is not.</td></tr><tr><td><code>all_non_null</code></td><td> the list of the values that are not null. Not supported by Galaxy.</td></tr></table><h4 id="LinkMergeMethod" class="section">LinkMergeMethod <a href="#LinkMergeMethod">&sect;</a></h4><p>How the values of several sources are merged into a list, as CWL v1.3 <code>LinkMergeMethod</code>.</p>
+<h3>Symbols</h3><table class="table table-striped"><tr><th>symbol</th><th>description</th></tr><tr><td><code>merge_nested</code></td><td> a list with one element per source, the default.</td></tr><tr><td><code>merge_flattened</code></td><td> the values of the sources concatenated into one list. Not supported by Galaxy.</td></tr></table><h3 id="WorkflowStepOutput" class="section">WorkflowStepOutput <a href="#WorkflowStepOutput">&sect;</a></h3><p>Associate an output parameter of the underlying process with a workflow
 parameter.  The workflow parameter (given in the <code>id</code> field) be may be used
 as a <code>source</code> to connect with input parameters of other workflow steps, or
 with an output parameter of the process.</p>
