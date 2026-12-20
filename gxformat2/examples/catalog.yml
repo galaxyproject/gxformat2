@@ -800,6 +800,30 @@
   tests:
     - tests/test_interop_tests.py
 
+- file: format2/synthetic-bad-bounds-on-string.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+
+- file: format2/synthetic-bad-bounds-on-data.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+
+- file: format2/synthetic-bad-bounds-inverted.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+
+- file: format2/synthetic-bad-float-bound-on-int.gxwf.yml
+  origin: synthetic
+  format: format2
+  tests:
+    - tests/test_interop_tests.py
+
 - file: format2/synthetic-bad-column-defs-on-list.gxwf.yml
   origin: synthetic
   format: format2
