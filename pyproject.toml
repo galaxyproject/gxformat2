@@ -86,6 +86,9 @@ docs = [
 ]
 
 [tool.uv]
+constraint-dependencies = [
+    "docutils>=0.23.1",  # CVE-2026-144963
+]
 default-groups = ["test", "lint", "mypy", "pyrefly", "docs"]
 
 [tool.ruff]
