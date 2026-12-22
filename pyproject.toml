@@ -88,8 +88,12 @@ docs = [
 constraint-dependencies = [
     "docutils>=0.23.1",  # CVE-2026-144963
     "filelock>=4.3.0",  # CVE-2026-144334
+    "markdown-it-py>=2.2.0",  # CVE-2023-26302
 ]
-default-groups = ["test", "lint", "mypy", "pyrefly", "docs"]
+default-groups = ["test", "lint", "mypy", "pyrefly"]
+
+[tool.uv.dependency-groups]
+docs = {requires-python = ">=3.13"}
 
 [tool.ruff]
 exclude = [
