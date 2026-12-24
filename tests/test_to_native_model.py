@@ -1,5 +1,8 @@
 """Tests for gxformat2.to_native — model-returning conversion."""
 
+import pytest
+
+from gxformat2.converter import python_to_workflow
 from gxformat2.normalized import ensure_native, NormalizedNativeWorkflow, to_native
 
 from .example_wfs import (
@@ -109,3 +112,26 @@ steps:
         assert tool_steps[0].tool_representation is not None
         assert tool_steps[0].tool_representation["class"] == "GalaxyUserTool"
         assert tool_steps[0].tool_id is None
+
+    @pytest.mark.parametrize("convert", [to_native, python_to_workflow])
+    @pytest.mark.parametrize(
+        "steps,step_name",
+        [
+            (
+                {"my_tool": {"tool_uuid": "f2bc0eaf-55c1-431e-aaef-59b120e09f76", "in": {"input1": "the_input"}}},
+                "my_tool",
+            ),
+            (
+                [{"label": "registered_tool", "tool_uuid": "f2bc0eaf-55c1-431e-aaef-59b120e09f76"}],
+                "registered_tool",
+            ),
+            ({"missing_id": {"in": {"input1": "the_input"}}}, "missing_id"),
+        ],
+    )
+    def test_missing_tool_id_reports_validation_error(self, convert, steps, step_name):
+        """A malformed tool step should produce a user-facing validation error."""
+        workflow = {"class": "GalaxyWorkflow", "inputs": {"the_input": "data"}, "steps": steps}
+        with pytest.raises(
+            ValueError, match=rf"Tool step '{step_name}' must define a tool_id or embed a GalaxyUserTool"
+        ):
+            convert(workflow)
