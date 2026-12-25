@@ -212,3 +212,13 @@ class TestLoopSchema:
     def test_invalid_output_method_rejected(self):
         with pytest.raises(SchemaSaladException):
             _load_format2(load_contents("synthetic-loop-bad-output-method.gxwf.yml"))
+
+
+class TestStepInputValueFromSchema:
+
+    def test_value_from_validates(self):
+        doc = _load_format2(load_contents("synthetic-step-input-value-from.gxwf.yml"))
+        steps = {step.id.rsplit("#", 1)[1]: step for step in doc.steps}
+        (on_default,) = steps["on_default"].in_
+        assert on_default.default == 4
+        assert on_default.valueFrom == "$(self * 2)"

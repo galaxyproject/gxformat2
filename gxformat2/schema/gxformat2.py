@@ -558,6 +558,8 @@ class WorkflowStepInput(Identified, Sink, Labeled):
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
     default: None | Any = Field(default=None, description="The default value for this parameter to use if either there is no `source` field, or the value produced by the `source` is `null`.  The default must be applied prior to scattering or evaluating `va...")
+    valueFrom: None | str = Field(default=None, description="An expression that computes this input's value, as CWL `WorkflowStepInput.valueFrom`.  It is evaluated after the value is taken from `source` or `default`, with `self` set to that value (null if th...")
+    scope: Literal["step"] | None = Field(default=None, description="Set to `step` for an input that is for the step itself and not for its tool or subworkflow, which does not get the value.  The step's expressions (`when`, the `valueFrom` of an input, the `rename` ...")
 
 class LoopInput(Identified):
     """Where one input of a step with a `loop` takes its value from in the next

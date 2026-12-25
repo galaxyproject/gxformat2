@@ -1,0 +1,12 @@
+class: GalaxyWorkflow
+doc: A step input whose scope is not step.
+inputs:
+  n: int
+outputs: {}
+steps:
+  step:
+    tool_id: gx_int
+    in:
+      parameter:
+        source: n
+        scope: tool

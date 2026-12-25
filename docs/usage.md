@@ -132,7 +132,7 @@ for step in nf2.steps:
     step.doc         # str | None (joined if originally a list)
     step.position    # StepPosition | None
     step.run         # NormalizedFormat2 | str | dict | None
-    step.in_         # list[WorkflowStepInput] — always a list
+    step.in_         # list[WorkflowStepInput] — always a list (id, source, default, valueFrom, scope)
     step.out         # list[WorkflowStepOutput] — always a list
     step.loop        # list[LoopInput] | None — workflow loop, shorthands expanded
     step.outputMethod  # LoopOutputMethod | None — last_iteration or all_iterations
@@ -308,6 +308,32 @@ input — {py:func}`~gxformat2.normalized.to_format2` expects native input,
   `outputMethod: last_iteration`. Both mean the same loop.
   Lint checks the shape of a loop; Galaxy applies further checks of
   its own when it saves the workflow
+- Step input `valueFrom` (CWL `WorkflowStepInput.valueFrom`) is kept on
+  its `WorkflowStepInput`, next to `source` and `default`, and converts
+  to the native step's `in: {name: {value_from: ...}}` (with `default`
+  when there is one), connections staying in `input_connections`. Only
+  the full form of an `in` entry can carry it; the `name: source`
+  shorthand cannot. Galaxy applies further checks when it saves the
+  workflow (tool and subworkflow steps only, parameter inputs only)
+- Step input `scope: step` marks an input that is for the step itself
+  and not for its tool or subworkflow, such as one its `when` compares
+  with. It is kept on its `WorkflowStepInput` and converts to the native
+  step's `in: {name: {scope: step}}`. The step's expressions read it as
+  `step_inputs.<name>`, and the inputs of the tool or subworkflow as
+  `inputs.<name>`:
+
+  ```yaml
+  in:
+    reads: reads
+    limit: {source: limit, scope: step}
+  when: $(inputs.reads.size < step_inputs.limit)
+  ```
+
+  Lint checks what `step_inputs.<name>` reads in a `when`, a `valueFrom`
+  and an output's `rename`, and the names in the `in` of a step that
+  runs an inline subworkflow. A `when` from before `scope` existed needs
+  no change: it may read any input as `inputs.<name>`, and a name it
+  reads needs no `scope`
 - `unique_tools` property returns `frozenset[ToolReference]` of all
   `(tool_id, tool_version)` pairs, recursing into inline subworkflows
   (unresolved `@import`/URL refs are skipped; use expanded models for full coverage)
@@ -453,7 +479,7 @@ from gxformat2.schema.gxformat2 import (
     WorkflowStepType,        # Enum: tool, subworkflow, pause, pick_value
     WorkflowInputParameter,  # Input definition
     WorkflowOutputParameter, # Output definition
-    WorkflowStepInput,       # Step input (source, default)
+    WorkflowStepInput,       # Step input (source, default, valueFrom, scope)
     WorkflowStepOutput,      # Step output (id)
     LoopInput,               # Workflow loop rule (outputSource, pickValue, default, valueFrom)
     LoopOutputMethod,        # Enum: last_iteration, all_iterations
