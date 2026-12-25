@@ -1443,7 +1443,10 @@ def _build_tool_step(
 
     tool_id = step.tool_id
     if tool_id is None and tool_representation is None:
-        raise Exception("Tool steps must define a tool_id.")
+        raise ValueError(
+            f"Tool step {step.label or step.id!r} must define a tool_id or embed a GalaxyUserTool in run. "
+            "A tool_uuid alone is not supported in Format2."
+        )
 
     # Build tool state -- step.state already has $link resolved to ConnectedValue
     # and step.in_ has all connections (from in, connect, and $link sources)
