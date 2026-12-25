@@ -12,9 +12,15 @@ Create a virtualenv with dev dependencies installed::
 
     make setup-venv
 
-This runs ``uv sync``. The ``test``, ``lint``, ``mypy``, ``pyrefly``, and ``docs``
+This runs ``uv sync``. The ``test``, ``lint``, ``mypy``, and ``pyrefly``
 dependency groups are marked as ``default-groups`` in ``pyproject.toml``
 so they install automatically.
+
+Building the documentation (``make docs``, ``make lint-docs``, and
+``make check-release``) additionally needs the ``docs`` dependency group, which
+requires Python >= 3.13::
+
+    uv sync --python 3.13 --group docs
 
 Optional pre-commit hooks are configured via `pre-commit
 <https://pre-commit.com/>`_. A sample configuration ships as
